@@ -64,32 +64,6 @@ ProteinMPNN generated eight sequences from the Trp-cage backbone. Six returned E
 
 ---
 
-## Screenshots from the local SciForge run
-
-The case was executed locally in SciForge, in English, without a collaboration project or cloud task.
-
-### English prompt in a local SciForge thread
-
-![Local English prompt](screenshots/01-local-english-prompt.png)
-
-### Local DSH agent running the pipeline
-
-![Local agent running](screenshots/02-local-agent-running.png)
-
-### Local agent executing shell steps
-
-![Local agent tool calls](screenshots/05-local-agent-tool-calls.png)
-
-### English case files
-
-![English case files](screenshots/03-case-files.png)
-
-### English report
-
-![English report](screenshots/04-english-report.png)
-
----
-
 ## Repository layout
 
 ```text
@@ -108,7 +82,6 @@ The case was executed locally in SciForge, in English, without a collaboration p
 ├── scripts/
 │   ├── prepare_input.py          # extract first model + native sequence
 │   └── fold_and_score.py         # ESMFold folding + ranking
-├── screenshots/                  # key SciForge screenshots
 └── docs/
     └── PROCESS.md                # English process record
 ```
@@ -245,7 +218,6 @@ Ranking in `scores.csv` is by mean pLDDT descending, then RMSD ascending. The RE
 - The reported table comes from the artifacts in `results/`.
 - `results/pipeline-run.log` records the ProteinMPNN generation step.
 - `results/structures/` contains the six ESMFold PDBs used for scoring.
-- `screenshots/` documents the English local SciForge session used for the run.
 - The local SciForge model route was `sciforge-router` backed by `deepseek-v4.1-flash-1017`.
 
 If you rerun the public ESMFold API at a different time, you may get different structures or additional 504 failures. Keep the checked-in results if you need the exact table above.

@@ -14,17 +14,7 @@
 2. Created a local SciForge thread and submitted the English prompt.
 3. The local agent prepared the 1L2Y first-model backbone and ran ProteinMPNN for 8 sequences.
 4. Ran ESMFold validation and scored pLDDT, RMSD, sequence recovery, GRAVY, and net charge.
-5. Wrote the English report, CSV, summary, FASTA, structures, and screenshots.
-
-## Screenshots
-
-| File | What it shows |
-|---|---|
-| `screenshots/01-local-english-prompt.png` | English SciForge thread receiving the English task |
-| `screenshots/02-local-agent-running.png` | Local DSH agent running |
-| `screenshots/03-case-files.png` | English case directory with report, scores, and structures |
-| `screenshots/04-english-report.png` | Rendered English case report |
-| `screenshots/05-local-agent-tool-calls.png` | Local agent executing shell steps |
+5. Wrote the English report, CSV, summary, FASTA, and structures.
 
 ## Result
 
@@ -45,7 +35,6 @@ results/proteinmpnn-designs.fa
 data/1L2Y-first-model.pdb
 results/structures/*.pdb
 results/pipeline-run.log
-screenshots/*.png
 ```
 
 ## Note
