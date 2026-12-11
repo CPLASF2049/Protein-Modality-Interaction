@@ -44,14 +44,20 @@ def main() -> int:
     native_structure = root / "inputs" / "native.esmfold.pdb"
     fold(NATIVE, native_structure)
     native_ca, _ = parse_ca(root / "inputs" / "1L2Y-first-model.pdb")
-    folded_ca, _ = parse_ca(native_structure)
+    folded_ca, folded_plddt = parse_ca(native_structure)
     if len(native_ca) != len(folded_ca):
         raise SystemExit(f"length mismatch: {len(native_ca)} vs {len(folded_ca)}")
     result = {
         "sequence": NATIVE,
         "source": "ESMFold public API",
-        "structure": str(native_structure.relative_to(root)),
+        "structure": native_structure.relative_to(root).as_posix(),
         "ca_rmsd_to_1L2Y": round(kabsch_rmsd(folded_ca, native_ca), 4),
+        "mean_plddt": round(float(folded_plddt.mean()), 4),
+        "min_plddt": round(float(folded_plddt.min()), 2),
+        "plddt_note": (
+            "This pLDDT belongs to the ESMFold prediction for the native sequence. "
+            "1L2Y itself is an NMR structure and has no pLDDT."
+        ),
         "note": "This is the missing native-sequence control. It is the baseline for any design claim.",
     }
     out = root / "analysis" / "native-control.json"

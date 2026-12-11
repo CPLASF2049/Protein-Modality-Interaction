@@ -1,7 +1,10 @@
 {
   "sequence": "NLYIQWLKDGGPSSGRPPPS",
   "source": "ESMFold public API",
-  "structure": "inputs\\native.esmfold.pdb",
+  "structure": "inputs/native.esmfold.pdb",
   "ca_rmsd_to_1L2Y": 0.5115,
+  "mean_plddt": 0.9115,
+  "min_plddt": 0.82,
+  "plddt_note": "This pLDDT belongs to the ESMFold prediction for the native sequence. 1L2Y itself is an NMR structure and has no pLDDT.",
   "note": "This is the missing native-sequence control. It is the baseline for any design claim."
 }
