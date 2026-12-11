@@ -74,7 +74,6 @@ text / sequence / structure / image
 | Vision model route | Done | image questions answered by `deepseek-v4.1-flash-1017` |
 | Tool route | Done | Kabsch RMSD, pLDDT, contacts |
 | Agent tool call inside SciForge | Done | `RMSD = 0.7651 Å` all-backbone; `0.73 Å` Cα |
-| Collaboration / cloud task | Not used | this is a local case by design |
 
 ---
 
@@ -394,7 +393,7 @@ tool call
   → 0.7651 Å all-backbone / 0.73 Å Cα
 ```
 
-This is a local SciForge thread, not a collaboration project and not a cloud task.
+This is a local SciForge thread.
 
 ---
 
@@ -437,7 +436,7 @@ The strongest evidence in the repository is the separation of concerns:
 
 - `config/router-profile.example.json` contains **no** API key.
 - The runtime key is read from `SCIFORGE_MODEL_ROUTER_RUNTIME_API_KEY` at run time.
-- The repository contains no cloud tokens, device keys, or private workspace paths beyond the documented local case.
+- The repository contains no API tokens, device keys, or private workspace paths beyond the documented local case.
 - Do not commit `.env`, router keys, or generated screenshots containing account information.
 
 ---
