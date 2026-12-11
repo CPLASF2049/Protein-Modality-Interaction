@@ -285,7 +285,7 @@ The vision route was not asked to output a precise RMSD. It described the fold, 
 | Mean pLDDT (design) | ESMFold B-factor, 0–1 | `0.9155` |
 | Mean pLDDT (native) | — | `null`: 1L2Y is NMR and carries no pLDDT |
 | Native Cα contacts | Cα–Cα ≤ 8 Å, `\|i-j\| >= 1` | `70` |
-| Hydrophobic core | side-chain heavy atoms ≤ 5 Å from the Trp6 indole | Tyr3, Leu7, Pro12, Arg16, Pro18, Pro19 |
+| Hydrophobic core | side-chain heavy atoms ≤ 5 Å from the Trp6 side chain | Tyr3, Leu7, Pro12, Arg16, Pro18, Pro19 |
 | Salt bridges (native) | carboxyl O to basic N ≤ 4 Å | Asp9–Arg16, 3.43 Å |
 | Salt bridges (design) | same scan | none |
 
@@ -295,9 +295,66 @@ hand. Two of them replace earlier figures:
 - **Contacts were reported as 80.** The contact matrix included its own diagonal, where each
   residue sits 0 Å from itself, so `sum() // 2` returned `(2*70 + 20) // 2 = 80`. There are 70
   contacting pairs.
-- **The core was listed as Trp6, Leu7, Pro17–19.** Measured against the Trp6 indole, Pro17 makes
-  no contact, while Tyr3 (3.21 Å), Pro12 (3.54 Å) and Arg16 (3.69 Å) do. This matches the original
-  description of TC5b, where the Tyr ring "complet[es] the Trp cage hydrophobic" core (ref. 5).
+- **The core was listed as Trp6, Leu7, Pro17–19.** Measured against the Trp6 side chain, Pro17
+  makes no contact, while Tyr3 (3.21 Å), Pro12 (3.54 Å) and Arg16 (3.69 Å) do. This matches the
+  original description of TC5b, where the Tyr ring "complet[es] the Trp cage hydrophobic" core
+  (ref. 5).
+
+Two definitions need stating precisely, because each could be read more than one way:
+
+- **The core centre** is the ten side-chain heavy atoms of Trp6 — `CB CG CD1 CD2 NE1 CE2 CE3 CZ2
+  CZ3 CH2`, that is CB plus the indole ring. Restricting it to the nine ring atoms changes no
+  membership at any cutoff up to 5.50 Å.
+- **The salt-bridge scan** uses 4 Å. At 4.5 Å the native entry also returns **Asp9–Lys8 at
+  4.32 Å**, which the 4 Å cutoff excludes. It is named here so that anyone re-running the scan at
+  a looser cutoff knows why their list is longer. It does not bear on the design, which returns no
+  bridge at any cutoff below 6 Å.
+
+### How much the cutoffs matter
+
+None of these three cutoffs has a single agreed value, so the claim worth making is not that 5 Å,
+4 Å and 8 Å are the right numbers but that the conclusions hold well away from them. Reproduce
+every scan below with:
+
+```bash
+python scripts/render_structure.py --sensitivity
+```
+
+**The core is not an artefact of its cutoff.** The per-residue minimum distances to the Trp6 side
+chain fall into two groups separated by a 1.73 Å gap:
+
+```text
+Tyr3 3.21   Pro12 3.54   Leu7 3.62   Pro19 3.65   Arg16 3.69   Pro18 3.80
+                        <--- 1.73 A gap --->
+Gln5 5.53   Pro17 5.55   Ser14 6.00   Asp9 6.08
+```
+
+The six-residue set is therefore identical for every cutoff from 4.00 Å to 5.50 Å, and 5 Å sits in
+the middle of that plateau. Pro17 does not enter until 5.75 Å. Tyr3, which the earlier list
+omitted, is the most robust member of all and survives down to 3.50 Å. No cutoff in this range
+reproduces the earlier list: the error was not a threshold choice.
+
+**The design has no salt bridge across a 2.75 Å range.** The native Asp9–Arg16 appears at 3.50 Å,
+while the design returns nothing from 3.00 Å through 5.75 Å; only at 6.00 Å does a Glu5–Arg9 pair
+at 5.92 Å appear, well outside any usual definition.
+
+**80 can only have come from the diagonal.** Across every cutoff from 6 to 10 Å and every
+sequence-separation rule, 80 occurs exactly once — at 8 Å with self-contacts included:
+
+| cutoff | incl. diagonal | `\|i-j\| >= 1` | `>= 2` | `>= 3` | `>= 4` |
+|---|---|---|---|---|---|
+| 6.0 | 53 | 43 | 24 | 12 | 3 |
+| 6.5 | 63 | 53 | 34 | 19 | 10 |
+| 7.0 | 71 | 61 | 42 | 25 | 14 |
+| 7.5 | 77 | 67 | 48 | 30 | 19 |
+| **8.0** | **80** | **70** | 51 | 33 | 21 |
+| 8.5 | 85 | 75 | 56 | 38 | 26 |
+| 9.0 | 99 | 89 | 70 | 52 | 38 |
+| 9.5 | 110 | 100 | 81 | 63 | 47 |
+| 10.0 | 114 | 104 | 85 | 67 | 51 |
+
+No other combination reaches 80, which rules out the alternatives — a different cutoff, or a
+different convention for sequential neighbours.
 
 The SciForge agent tool call independently returned:
 
@@ -380,6 +437,13 @@ Outputs:
 images/structure-overview.png
 images/design-comparison.png
 analysis/image-summary.json
+analysis/structure-analysis.json
+```
+
+To print how each reported set depends on its cutoff, writing nothing:
+
+```bash
+python scripts/render_structure.py --sensitivity
 ```
 
 ### Ask the multimodal questions
