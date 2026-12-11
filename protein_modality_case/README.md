@@ -126,7 +126,7 @@ It compiles in 4 pages with **0 overfull boxes** and no unresolved references. U
 
 ## Suggested caption (Fig. G2)
 
-> **Structural controls for the design comparison.** (a) The first 1L2Y model, the ESMFold prediction for the native sequence, and the `mpnn_8` design after Kabsch superposition on the 20 Cα atoms; both predictions are stored in arbitrary frames and are superposed before plotting. (b) Design-minus-native Cα–Cα distance: blue cells are shorter in the design, magenta longer. Outlined cells cross the 8 Å contact cutoff; the design gains three contacts (3–20, 6–16, 11–15) and loses none. Axis residues are the native hydrophobic core around Trp6.
+> **Structural controls for the design comparison.** (a) The first 1L2Y model, the ESMFold prediction for the native sequence, and the `mpnn_8` design after Kabsch superposition on the 20 Cα atoms; both predictions are stored in arbitrary frames and are superposed before plotting. (b) Design-minus-native Cα–Cα distance: blue cells are shorter in the design, magenta longer. Outlined cells cross the 8 Å contact cutoff; the design gains three contacts (3–20, 6–16, 11–15) and loses none.
 
 ## Suggested caption (Fig. G3)
 

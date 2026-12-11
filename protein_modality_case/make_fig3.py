@@ -147,7 +147,7 @@ def panel_c(ax, case):
     draw_overlay(overlay, case, legend=False, zoom=2.15, line_width=1.5)
 
     diff = ax.inset_axes([0.52, 0.26, 0.30, 0.62])
-    image = draw_distance_diff(diff, case, tick_step=5, label_font=4.0,
+    image = draw_distance_diff(diff, case, tick_every=5, label_font=4.0,
                                limit=1.8, colorbar=False)
     bar_ax = ax.inset_axes([0.855, 0.34, 0.018, 0.46])
     bar = plt.colorbar(image, cax=bar_ax, ticks=[-1.8, 0.0, 1.8])

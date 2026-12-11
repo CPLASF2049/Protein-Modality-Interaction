@@ -48,10 +48,8 @@ class Case:
     native: np.ndarray
     control: np.ndarray
     design: np.ndarray
-    residues: list[tuple[str, int]]
     native_contacts: np.ndarray
     design_contacts: np.ndarray
-    core: list[int]
     rmsd_design: float
     rmsd_backbone: float
     rmsd_control: float
@@ -113,7 +111,7 @@ def load_case(root: str | Path) -> Case:
     analysis = json.loads((root / "analysis" / "structure-analysis.json").read_text(encoding="utf-8"))
     control_json = json.loads((root / "analysis" / "native-control.json").read_text(encoding="utf-8"))
 
-    native, residues = read_ca(root / "inputs" / "1L2Y-first-model.pdb")
+    native, _ = read_ca(root / "inputs" / "1L2Y-first-model.pdb")
     control_raw, _ = read_ca(root / "inputs" / "native.esmfold.pdb")
     design_raw, _ = read_ca(root / "inputs" / "mpnn_8.pdb")
     if not len(native) == len(control_raw) == len(design_raw):
@@ -134,17 +132,12 @@ def load_case(root: str | Path) -> Case:
     if int(design_contacts.sum() // 2) != int(analysis["design"]["ca_contacts"]):
         raise ValueError("design contact count disagrees with structure-analysis.json")
 
-    core_names = [entry["residue"] for entry in analysis["native"]["hydrophobic_core"]["residues"]]
-    core = [resid - 1 for name, resid in residues if f"{name}{resid}" in core_names]
-
     return Case(
         native=native,
         control=control,
         design=design,
-        residues=residues,
         native_contacts=native_contacts,
         design_contacts=design_contacts,
-        core=core,
         rmsd_design=rmsd_design,
         rmsd_backbone=float(analysis["design"]["rmsd_to_native_backbone"]),
         rmsd_control=rmsd_control,
@@ -189,7 +182,7 @@ def draw_overlay(ax, case: Case, *, legend: bool = True, legend_font: float = 4.
     return ax
 
 
-def draw_distance_diff(ax, case: Case, *, tick_step: int = 5, residue_labels: bool = False,
+def draw_distance_diff(ax, case: Case, *, tick_every: int = 5,
                        label_font: float = 4.6, colorbar: bool = True,
                        orientation: str = "vertical", mark_flips: bool = True,
                        limit: float = 1.8, title: str | None = None):
@@ -209,20 +202,15 @@ def draw_distance_diff(ax, case: Case, *, tick_step: int = 5, residue_labels: bo
                 ax.add_patch(Rectangle((c - 0.5, r - 0.5), 1.0, 1.0, fill=False,
                                        edgecolor="#111111", linewidth=0.55, zorder=4))
 
+    # Residue numbers, not names: the flip cells can involve any residue, and a
+    # sparse core-only labelling hides where they are.
     size = len(case.native_contacts)
-    if residue_labels:
-        ticks = case.core
-        labels = [f"{case.residues[i][0][:3]}{case.residues[i][1]}" for i in ticks]
-        ax.set_xticks(ticks); ax.set_yticks(ticks)
-        ax.set_xticklabels(labels, fontsize=label_font, rotation=90)
-        ax.set_yticklabels(labels, fontsize=label_font)
-    else:
-        ticks = list(range(0, size, tick_step))
-        if size - 1 not in ticks:
-            ticks.append(size - 1)
-        ax.set_xticks(ticks); ax.set_yticks(ticks)
-        ax.set_xticklabels([str(i + 1) for i in ticks], fontsize=label_font)
-        ax.set_yticklabels([str(i + 1) for i in ticks], fontsize=label_font)
+    ticks = list(range(0, size, tick_every))
+    if size - 1 - ticks[-1] > tick_every / 2:
+        ticks.append(size - 1)
+    ax.set_xticks(ticks); ax.set_yticks(ticks)
+    ax.set_xticklabels([str(i + 1) for i in ticks], fontsize=label_font)
+    ax.set_yticklabels([str(i + 1) for i in ticks], fontsize=label_font)
     ax.tick_params(width=0.4, length=1.6, pad=1.4)
     for spine in ax.spines.values():
         spine.set_linewidth(0.4)

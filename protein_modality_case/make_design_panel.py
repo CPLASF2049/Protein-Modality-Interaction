@@ -41,7 +41,7 @@ def main() -> int:
     draw_overlay(ax_a, case, legend=False, zoom=3.6, line_width=1.6)
 
     ax_b = fig.add_axes([0.585, 0.27, 0.245, 0.64])
-    image = draw_distance_diff(ax_b, case, residue_labels=True, label_font=4.5,
+    image = draw_distance_diff(ax_b, case, tick_every=2, label_font=4.5,
                                limit=1.8, colorbar=False)
     cax = fig.add_axes([0.845, 0.31, 0.012, 0.52])
     bar = fig.colorbar(image, cax=cax, ticks=[-1.8, 0.0, 1.8])
@@ -73,8 +73,7 @@ def main() -> int:
              f"{added} added, {lost} lost; outlined cells cross the cutoff",
              fontsize=4.7, color=MUTED, va="top", linespacing=1.35)
     fig.text(0.012, 0.015,
-             "Axis residues are the native hydrophobic core around Trp6; "
-             "blue = shorter in the design, magenta = longer.",
+             "Blue = shorter in the design, magenta = longer; white = unchanged.",
              fontsize=4.7, color=MUTED)
 
     for ext in ("pdf", "svg", "png"):
