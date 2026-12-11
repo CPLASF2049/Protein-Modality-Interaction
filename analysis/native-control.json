@@ -1,0 +1,7 @@
+{
+  "sequence": "NLYIQWLKDGGPSSGRPPPS",
+  "source": "ESMFold public API",
+  "structure": "inputs\\native.esmfold.pdb",
+  "ca_rmsd_to_1L2Y": 0.5115,
+  "note": "This is the missing native-sequence control. It is the baseline for any design claim."
+}

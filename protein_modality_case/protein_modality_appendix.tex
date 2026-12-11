@@ -1,0 +1,43 @@
+﻿\section{Protein modality understanding and tool-grounded interaction}
+\label{app:protein-modality}
+
+\subsection{Routing configuration and study setup}
+SciForge's local multimodal router needs only a small profile to connect text, images, and raw coordinates on a single machine, and it keeps a clean fallback for text-only main models. The profile used here sets \texttt{visionMode: native}; the main model, \texttt{deepseek-v4.1-flash-1017}, declares \texttt{[text, image]} input, and \texttt{translators.vision} points to the same model as a fallback when a main model cannot read images. The study is a single-user, local dry-lab session. It uses the first NMR model of PDB 1L2Y (chain A), a ProteinMPNN \texttt{v\_48\_020} design (\texttt{mpnn\_8}) folded with the public ESMFold endpoint, and four input classes: a method excerpt, a FASTA sequence, PDB coordinates, and rendered PNG views. Upstream HTTP 429 responses occurred intermittently; the script applies bounded exponential backoff and records attempts separately from successful answers. No cloud collaboration was used.
+
+\subsection{Interactive and scripted multimodal workflows}
+Keeping visual context inside one session thread makes follow-up questions cheap and auditable, while an independent script confirms that the same routing behavior can be reproduced outside the workbench. Figure~\ref{fig:protein-modality-sequence} traces the four-step interaction. The researcher first uploads \texttt{structure-overview.png} and asks for a description; the session routes the image to the native vision path and returns a Trp-cage description with N-to-C coloring and labeled residues. A same-thread follow-up asks for a labeled residue other than \texttt{Lys8}, and the workbench session answers \texttt{Pro12}; a later request dispatches a local Python tool for Kabsch alignment. The scripted path in \texttt{scripts/multimodal\_qa.py} runs four independent questions and answers the analogous residue question with \texttt{Ser20}. The two answers are not a contradiction: they come from separate runs with stochastic decoding, and both residues are labeled in the image. Visual questions were deliberately kept short because the reasoning model can consume its entire output budget on a long internal chain if asked multi-part questions. Neither path is presented as a controlled repetition of the other.
+
+\subsection{Tool-grounded metrics and cross-verification}
+Deterministic coordinate tools provide the quantitative backbone that the vision route must not invent. Kabsch superposition over the 20 C$\alpha$ atoms gives an RMSD of 0.734\,\AA{} between \texttt{mpnn\_8} and the first 1L2Y model; extending the fit to the 80 common N, C$\alpha$, C, and O atoms gives 0.7651\,\AA{}. Independent SVD and Horn quaternion implementations agree to $10^{-4}$. ESMFold's B-factor column is parsed as pLDDT on a 0--1 scale, with a mean of 0.9155 for the design. At an 8\,\AA{} C$\alpha$ cutoff the native model has 80 contacts, and the annotated hydrophobic core contains \texttt{Trp6}, \texttt{Leu7}, and \texttt{Pro17--19}. A crucial control is the wild-type sequence itself: folded with ESMFold, it aligns to 1L2Y at 0.5115\,\AA{}, closer than the design. The design therefore illustrates a self-consistent redesign workflow, not an improvement over the native sequence. The text route supplies the corresponding interpretation: a 30\% identity design can still satisfy backbone packing, but pLDDT is a predictor confidence score and does not establish thermodynamic stability. Table~\ref{tab:protein-modality-routes} summarizes the three routes and the two interaction sources.
+
+\begin{table}[htbp]
+\centering
+\caption{Minimal route and verification summary for the protein modality case.}
+\label{tab:protein-modality-routes}
+\small
+\begin{tabular}{@{}p{2.4cm}p{4.2cm}p{6.6cm}@{}}
+\toprule
+Route & Verification task & Source and outcome \\
+\midrule
+Text & Explain inverse folding and pLDDT scope & Method excerpt; text answer in \texttt{reports/text-route.md} \\
+Vision (local session) & Describe fold; follow-up residue & 1L2Y description; \texttt{Pro12} \\
+Vision (scripted QA) & Four image/text questions & \texttt{Ser20}; design follows native trace \\
+Tool & Kabsch C$\alpha$ / all-backbone & 0.734\,\AA{} / 0.7651\,\AA{} \\
+Tool & Mean pLDDT; native contacts & 0.9155; 80 contacts at 8\,\AA{} \\
+Session fusion & State the evidence boundary & Computational comparison only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Methodological value and scope boundaries}
+Separating qualitative seeing from quantitative computation gives a multimodal scientific agent a basic guardrail against visual hallucination, because the vision route is never rewarded for inventing a number. The same separation also makes failures visible: a vision answer can be checked against the tool result, and a tool result can be checked against the native control. The present validation is intentionally narrow. A 20-residue mini-protein is a lightweight methodological demonstration, not a benchmark; the study contains no wet-lab experiment, no target-binding assay, and no thermodynamic measurement. The design is a single case with one model route and a single-user local session. The native-sequence control is reported to prevent the self-consistency metric from being read as design success. These limits define what the case can support: a reproducible multimodal workflow with transparent evidence boundaries, not a claim about biological function.
+
+\subsection{Data and code availability}
+All inputs, rendered figures, routing configuration, analysis JSON, and both interaction transcripts are available at \texttt{https://github.com/CPLASF2049/Protein-Modality-Interaction}. The key paths are \texttt{inputs/}, \texttt{scripts/}, \texttt{analysis/}, \texttt{reports/}, and \texttt{report/}; the analysis directory includes both \texttt{structure-analysis.json} and \texttt{native-control.json}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/protein_modality_sequence.pdf}
+\caption{Single-session multimodal routing and tool dispatch. The researcher attaches a structure image, the session routes it to the native vision path, a same-thread follow-up returns \texttt{Pro12}, and a local Python tool computes Kabsch RMSD. The lower boundary marks the separation between qualitative visual interpretation and quantitative measurement; the figure contains no timestamps.}
+\label{fig:protein-modality-sequence}
+\end{figure}

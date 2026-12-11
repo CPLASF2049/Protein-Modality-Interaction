@@ -1,0 +1,51 @@
+﻿% Standalone preview for the protein modality case.
+% The fragments body.tex and protein_modality_appendix.tex set no fonts,
+% colours, or caption styles; they inherit the paper's styles when \input.
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{lmodern}
+\usepackage[scaled=0.91]{helvet}
+\usepackage{flafter}
+\usepackage[
+  top=2.0cm, bottom=2.0cm, left=1.75cm, right=1.75cm,
+  headheight=14pt, headsep=12pt, footskip=22pt
+]{geometry}
+\setlength{\parindent}{1.0em}
+\setlength{\parskip}{0pt}
+\linespread{1.06}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{verbatim}
+\emergencystretch=1.4em
+
+\graphicspath{{./}{./figures/}}
+
+\begin{document}
+
+\section{Results 2.2 preview}
+\input{body.tex}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=482pt]{figures/fig3_scientific_modalities.pdf}
+\caption{Scientific modality understanding and tool-grounded interaction. (a) The router separates text, native vision, and deterministic tools. (b) A local session uploads a C$\alpha$ trace, answers a follow-up, and requests a tool. (c) The design comparison and tool-anchored metrics; the boundary note limits the claim to computational comparison.}
+\label{fig:scientific-modalities}
+\end{figure}
+
+\clearpage
+\appendix
+\setcounter{section}{1}
+\renewcommand{\thesection}{\Alph{section}}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{\thesection\arabic{figure}}
+\renewcommand{\theHfigure}{appendix.\thesection.\arabic{figure}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{\thesection\arabic{table}}
+\renewcommand{\theHtable}{appendix.\thesection.\arabic{table}}
+\input{protein_modality_appendix.tex}
+
+\end{document}

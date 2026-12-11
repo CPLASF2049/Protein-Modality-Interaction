@@ -1,0 +1,50 @@
+"""Deterministic protein geometry helpers used by the case study."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+
+def parse_ca(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
+    """Return C-alpha coordinates and pLDDT values from a PDB file.
+
+    Only the first model is read. The ESMFold B-factor column is interpreted
+    as pLDDT on a 0-1 scale.
+    """
+    coords: list[list[float]] = []
+    plddt: list[float] = []
+    for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("MODEL") and coords:
+            break
+        if line.startswith("ENDMDL") and coords:
+            break
+        if line.startswith("ATOM") and line[12:16].strip() == "CA":
+            coords.append([float(line[30:38]), float(line[38:46]), float(line[46:54])])
+            plddt.append(float(line[60:66]))
+    if not coords:
+        raise ValueError(f"No C-alpha atoms found in {path}")
+    return np.asarray(coords, dtype=float), np.asarray(plddt, dtype=float)
+
+
+def kabsch_rmsd(a: np.ndarray, b: np.ndarray) -> float:
+    """Root-mean-square deviation after optimal rigid superposition.
+
+    Both arrays must have shape (N, 3). The function is invariant to
+    translation and rotation and is symmetric for equal-length arrays.
+    """
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    if a.shape != b.shape or a.ndim != 2 or a.shape[1] != 3:
+        raise ValueError("kabsch_rmsd expects two arrays with shape (N, 3)")
+    a = a - a.mean(axis=0)
+    b = b - b.mean(axis=0)
+    u, _, vt = np.linalg.svd(a.T @ b)
+    d = np.sign(np.linalg.det(u @ vt))
+    rotation = u @ np.diag([1.0, 1.0, d]) @ vt
+    return float(np.sqrt(((a @ rotation - b) ** 2).sum(axis=1).mean()))
+
+
+def all_backbone_rmsd(a: np.ndarray, b: np.ndarray) -> float:
+    """Alias for Kabsch RMSD over an arbitrary set of matching atoms."""
+    return kabsch_rmsd(a, b)

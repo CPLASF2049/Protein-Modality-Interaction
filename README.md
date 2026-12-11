@@ -243,6 +243,12 @@ Cα-only RMSD = 0.73 Å
 
 with SVD and Horn quaternion implementations agreeing to `1e-4`.
 
+### Native-sequence control and design selection
+
+A native-sequence control prevents a self-consistency result from being read as design success. Folding the wild-type sequence `NLYIQWLKDGGPSSGRPPPS` with ESMFold and aligning it to 1L2Y gives a Cα RMSD of **0.5115 Å**, closer to the native backbone than the 0.734 Å of `mpnn_8`. The design is therefore a workflow demonstration, not an improvement over the native sequence.
+
+ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1` and `mpnn_5` failed with HTTP 504. `mpnn_8` was selected after validation because it had the highest mean pLDDT among the six, not by a pre-registered rule. The repository does not claim that this post-hoc choice is optimal.
+
 ---
 
 ## Repository layout

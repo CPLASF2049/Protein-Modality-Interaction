@@ -1,0 +1,14 @@
+\subsection{Scientific modality understanding and tool-grounded interaction}
+\label{sec:protein-modality}
+
+SciForge's model router unifies text reasoning, native multimodal vision, and local deterministic computation in one workbench, preventing a vision model from estimating exact scientific values from pixels (Fig.~\ref{fig:scientific-modalities}a).
+The router sends prose to a language model, figures to a vision route, and coordinates to reproducible tools, so each modality contributes the evidence it can actually provide.
+We exercise this on the 20-residue Trp-cage (PDB 1L2Y) and its ProteinMPNN design \texttt{mpnn\_8}, predicted with ESMFold.
+
+A single local session sustains the full see--ask--compute loop without switching tools (Fig.~\ref{fig:scientific-modalities}b).
+The researcher uploads a C$\alpha$ trace, receives a fold and color description, follows up in the same thread to locate a labeled residue (\texttt{Pro12}), and visually confirms that the design follows the native backbone.
+Exact alignment is delegated to a local tool rather than inferred from the image.
+
+Tool-anchored outputs make the answer precise and honestly bounded (Fig.~\ref{fig:scientific-modalities}c; Appendix~\ref{app:protein-modality}).
+Local Kabsch superposition returns C$\alpha$ RMSD 0.73\,\AA{} (0.7651\,\AA{} all-backbone) and mean pLDDT 0.9155, while the text route limits the claim to computational structure comparison, not experimental stability or binding.
+This separation of qualitative seeing from quantitative measurement is the case's central safeguard.
