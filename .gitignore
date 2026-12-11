@@ -1,6 +1,4 @@
 ﻿__pycache__/
 *.pyc
 .venv/
-third_party/
-inputs/
 *.tmp

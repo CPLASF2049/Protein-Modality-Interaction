@@ -1,0 +1,13 @@
+﻿{
+  "visionMode": "native",
+  "textReasoner": {
+    "baseUrl": "https://discovery-api.intern-ai.org.cn/v1",
+    "model": "deepseek-v4.1-flash-1017"
+  },
+  "translators": {
+    "vision": {
+      "baseUrl": "https://discovery-api.intern-ai.org.cn/v1",
+      "model": "deepseek-v4.1-flash-1017"
+    }
+  }
+}

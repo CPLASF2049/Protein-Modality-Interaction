@@ -1,0 +1,55 @@
+# Multimodal Protein Understanding 鈥?Q&A Transcript
+
+## Q1 路 image + text
+
+In one sentence, what does this protein structure image show? Mention the fold, the color coding, and one labeled residue.
+
+**Answer**
+
+This image shows the Cα trace of the Trp-cage TC5b miniprotein (1L2Y, first model) in its compact Trp-cage fold, colored by residue index from N-terminus (dark purple) to C-terminus (yellow), with labeled residues such as Trp6.
+
+## Q2 路 image + text
+
+Name one labeled residue visible in this image other than Lys8. Answer with one label only.
+
+**Answer**
+
+Ser20
+
+## Q3 路 image + text
+
+The grey line is native 1L2Y and the blue line is a ProteinMPNN design. Does the blue line follow the grey line? Answer yes or no only.
+
+**Answer**
+
+Yes
+
+## Q4 路 tool result + text
+
+A structure-analysis tool returned the JSON below. In 2 sentences, state the best design, its RMSD, and one thing this result does NOT prove.
+
+{
+  "overview": {
+    "residues": 20,
+    "mean_plddt": 0.0,
+    "min_plddt": 0.0,
+    "hydrophobic_core": [
+      "Trp6",
+      "Leu7",
+      "Pro17",
+      "Pro18",
+      "Pro19"
+    ]
+  },
+  "comparison": {
+    "design": "mpnn_8.pdb",
+    "rmsd_to_native": 0.734,
+    "design_mean_plddt": 0.9155000000000001,
+    "native_mean_plddt": 0.0,
+    "native_contacts": 80
+  }
+}
+
+**Answer**
+
+The best design is **mpnn_8.pdb**, with an **RMSD to native of 0.734 Å**. This result does **not** prove that the design is experimentally stable or functionally valid, since it is based only on computational metrics.

@@ -1,0 +1,21 @@
+{
+  "overview": {
+    "residues": 20,
+    "mean_plddt": 0.0,
+    "min_plddt": 0.0,
+    "hydrophobic_core": [
+      "Trp6",
+      "Leu7",
+      "Pro17",
+      "Pro18",
+      "Pro19"
+    ]
+  },
+  "comparison": {
+    "design": "mpnn_8.pdb",
+    "rmsd_to_native": 0.734,
+    "design_mean_plddt": 0.9155000000000001,
+    "native_mean_plddt": 0.0,
+    "native_contacts": 80
+  }
+}

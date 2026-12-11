@@ -1,0 +1,32 @@
+[
+  {
+    "modality": "image + text",
+    "prompt": "In one sentence, what does this protein structure image show? Mention the fold, the color coding, and one labeled residue.",
+    "images": [
+      "E:\\desktop\\SciForge_client-main\\cases\\protein-modality-interaction\\images\\structure-overview.png"
+    ],
+    "answer": "This image shows the Cα trace of the Trp-cage TC5b miniprotein (1L2Y, first model) in its compact Trp-cage fold, colored by residue index from N-terminus (dark purple) to C-terminus (yellow), with labeled residues such as Trp6."
+  },
+  {
+    "modality": "image + text",
+    "prompt": "Name one labeled residue visible in this image other than Lys8. Answer with one label only.",
+    "images": [
+      "E:\\desktop\\SciForge_client-main\\cases\\protein-modality-interaction\\images\\structure-overview.png"
+    ],
+    "answer": "Ser20"
+  },
+  {
+    "modality": "image + text",
+    "prompt": "The grey line is native 1L2Y and the blue line is a ProteinMPNN design. Does the blue line follow the grey line? Answer yes or no only.",
+    "images": [
+      "E:\\desktop\\SciForge_client-main\\cases\\protein-modality-interaction\\images\\design-comparison.png"
+    ],
+    "answer": "Yes"
+  },
+  {
+    "modality": "tool result + text",
+    "prompt": "A structure-analysis tool returned the JSON below. In 2 sentences, state the best design, its RMSD, and one thing this result does NOT prove.\n\n{\n  \"overview\": {\n    \"residues\": 20,\n    \"mean_plddt\": 0.0,\n    \"min_plddt\": 0.0,\n    \"hydrophobic_core\": [\n      \"Trp6\",\n      \"Leu7\",\n      \"Pro17\",\n      \"Pro18\",\n      \"Pro19\"\n    ]\n  },\n  \"comparison\": {\n    \"design\": \"mpnn_8.pdb\",\n    \"rmsd_to_native\": 0.734,\n    \"design_mean_plddt\": 0.9155000000000001,\n    \"native_mean_plddt\": 0.0,\n    \"native_contacts\": 80\n  }\n}",
+    "images": [],
+    "answer": "The best design is **mpnn_8.pdb**, with an **RMSD to native of 0.734 Å**. This result does **not** prove that the design is experimentally stable or functionally valid, since it is based only on computational metrics."
+  }
+]

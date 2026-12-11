@@ -1,0 +1,14 @@
+﻿{
+  "native": {
+    "pdb": "1L2Y first model",
+    "residues": 20,
+    "ca_contacts_8a": 80
+  },
+  "design": {
+    "name": "mpnn_8",
+    "sequence": "AALAEWEARGGAAAGLPRPT",
+    "mean_plddt": 0.9155,
+    "rmsd_to_native": 0.734
+  },
+  "hydrophobic_core": ["Trp6", "Leu7", "Pro17", "Pro18", "Pro19"]
+}
