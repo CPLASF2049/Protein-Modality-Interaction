@@ -1,0 +1,288 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{verbatim}
+
+\graphicspath{{../images/}}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!50!black,
+  citecolor=blue!50!black
+}
+
+\title{Protein Modality Understanding and Interaction\\
+\large A Local SciForge Case Study with Text, Structure, and Vision Routes}
+\author{SciForge Protein Modality Case}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We present a local, dry-lab case study for multimodal protein understanding.
+The system combines a text route, a vision route, and a deterministic
+structure-analysis route on a single protein pair: the 20-residue Trp-cage
+TC5b (PDB 1L2Y) and a ProteinMPNN design. Text explains inverse folding and
+the limits of pLDDT; the vision route describes rendered C$\alpha$ traces and
+a native-versus-design overlay; the tool route computes Kabsch RMSD, mean
+pLDDT, and C$\alpha$ contact counts. The case is not a wet-lab validation and
+does not claim target binding or thermodynamic stability. It demonstrates a
+clean separation of concerns between qualitative visual description and
+quantitative geometry.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+
+Protein understanding rarely depends on one modality. A scientist may read a
+paper, inspect a sequence, open a structure, look at a rendered figure, and run
+a geometry tool. A useful agent should route each of these inputs to the right
+component and combine the outputs without confusing visual impression with
+quantitative measurement.
+
+This report documents a small case built in a local SciForge workspace. The
+case uses Trp-cage TC5b (PDB 1L2Y) and a ProteinMPNN design, \texttt{mpnn\_8}.
+The aim is methodological: show the full loop
+
+\begin{center}
+\texttt{modality} $\rightarrow$ \texttt{router} $\rightarrow$ \texttt{interaction}
+\end{center}
+
+with reproducible artifacts rather than a new model or a new benchmark.
+
+\section{System architecture}
+
+The router exposes three routes:
+
+\begin{description}[leftmargin=1.2em]
+  \item[Text route] explains methods, interprets tool output, and states
+  evidence limits.
+  \item[Vision route] describes rendered protein images and visual
+  comparisons.
+  \item[Tool route] runs local Python for rendering, Kabsch alignment,
+  pLDDT statistics, and contact maps.
+\end{description}
+
+Figure~\ref{fig:overview} shows the input structure. The vision route is not
+asked to estimate RMSD from pixels; exact geometry is always computed from
+coordinates.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{structure-overview.png}
+  \caption{C$\alpha$ trace of the first NMR model of Trp-cage TC5b (PDB 1L2Y),
+  colored by residue index from N-terminus (purple) to C-terminus (yellow).
+  Selected residues are labeled. The image is an input to the vision route.}
+  \label{fig:overview}
+\end{figure}
+
+\section{Data}
+
+\begin{table}[H]
+  \centering
+  \caption{Protein pair used in the case.}
+  \label{tab:data}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Item & Value \\
+    \midrule
+    Target & Trp-cage TC5b \\
+    PDB & 1L2Y, first NMR model, chain A \\
+    Length & 20 amino acids \\
+    Native sequence & \texttt{NLYIQWLKDGGPSSGRPPPS} \\
+    Design & \texttt{mpnn\_8} \\
+    Design sequence & \texttt{AALAEWEARGGAAAGLPRPT} \\
+    Designer & ProteinMPNN \texttt{v\_48\_020} \\
+    Structure predictor & ESMFold public API \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The first NMR model is used because the NMR ensemble contains multiple
+conformers. Only chain A is retained. The native sequence and the design
+structure are stored in the repository under \texttt{inputs/}.
+
+\section{Methods}
+
+\subsection{Routing}
+
+The example router profile uses the same model for text and vision:
+
+\begin{verbatim}
+visionMode: native
+textReasoner: deepseek-v4.1-flash-1017
+translators.vision: deepseek-v4.1-flash-1017
+\end{verbatim}
+
+With \texttt{native} mode, images are sent directly to the main model when the
+catalog declares image input. The vision translator is a fallback for
+text-only main models. The run described here used a catalog entry with
+\texttt{input\_modalities = [text, image]}.
+
+\subsection{Vision questions}
+
+The vision route received the rendered PNG directly as a data URI. Questions
+were intentionally short: describe the image, name a labeled residue, and
+state whether the design trace follows the native trace. Longer multi-part
+questions were avoided because the reasoning model could spend its output
+budget on internal reasoning.
+
+\subsection{Tool route}
+
+The renderer parses C$\alpha$ atoms and the B-factor column, writes a 3D
+C$\alpha$ trace, and produces a native-versus-design overlay plus a contact
+map. The analysis script computes:
+
+\begin{itemize}[leftmargin=1.2em]
+  \item Kabsch RMSD over C$\alpha$ atoms;
+  \item all-backbone RMSD over N, C$\alpha$, C, O;
+  \item mean and minimum pLDDT (0--1 scale);
+  \item C$\alpha$--C$\alpha$ contacts at an 8\,\AA{} cutoff.
+\end{itemize}
+
+\section{Results}
+
+\subsection{Visual comparison}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{design-comparison.png}
+  \caption{Left: native 1L2Y backbone (grey) and the ProteinMPNN design
+  (blue). Right: native C$\alpha$ contact map at an 8\,\AA{} cutoff.}
+  \label{fig:comparison}
+\end{figure}
+
+\subsection{Quantitative results}
+
+\begin{table}[H]
+  \centering
+  \caption{Structure and confidence metrics.}
+  \label{tab:metrics}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Metric & Method & Value \\
+    \midrule
+    C$\alpha$ RMSD & Kabsch, 20 C$\alpha$ atoms & 0.734\,\AA \\
+    All-backbone RMSD & Kabsch, 80 N/C$\alpha$/C/O atoms & 0.7651\,\AA \\
+    Mean pLDDT & ESMFold B-factor, 0--1 & 0.9155 \\
+    Native C$\alpha$ contacts & C$\alpha$--C$\alpha$ $\leq$ 8\,\AA & 80 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The C$\alpha$ value and the all-backbone value differ because the latter
+includes additional backbone atoms. The SciForge agent tool call returned
+\texttt{0.7651\,\AA} for the 80-atom alignment and \texttt{0.73\,\AA} for the
+C$\alpha$-only alignment. SVD and Horn quaternion implementations agreed to
+$10^{-4}$.
+
+\subsection{Multimodal Q\&A}
+
+\begin{table}[H]
+  \centering
+  \caption{Questions and answers from the local SciForge session.}
+  \label{tab:qa}
+  \begin{tabular}{@{}p{0.10\textwidth}p{0.18\textwidth}p{0.58\textwidth}@{}}
+    \toprule
+    \# & Modality & Answer summary \\
+    \midrule
+    Q1 & image + text & Trp-cage TC5b C$\alpha$ trace, N$\rightarrow$C color, labeled residues \\
+    Q2 & image + text & \texttt{Ser20} \\
+    Q3 & image + text & \texttt{Yes}, the blue design follows the grey native trace \\
+    Q4 & tool + text & \texttt{mpnn\_8}, RMSD 0.734\,\AA; does not prove experimental stability \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The text route additionally explained that ProteinMPNN is an inverse-folding
+model: it predicts sequences compatible with a backbone, so a 30\% identity
+design can still satisfy hydrophobic packing and hydrogen-bond constraints.
+pLDDT is a model-confidence score, not a thermodynamic measurement.
+
+\section{Discussion}
+
+The main lesson is architectural rather than biological. A multimodal protein
+agent should not treat all inputs as interchangeable text. In this case:
+
+\begin{itemize}[leftmargin=1.2em]
+  \item the vision route answers ``what does the fold look like?'';
+  \item the tool route answers ``how close is it?'' and ``how confident is
+  the predictor?'';
+  \item the text route answers ``what does the method mean, and what can we
+  conclude?''.
+\end{itemize}
+
+Keeping those questions separate prevents a plausible visual description from
+being mistaken for a quantitative measurement.
+
+\section{Limitations}
+
+\begin{enumerate}[leftmargin=1.2em]
+  \item The protein is 20 residues; results do not generalize to large
+  proteins.
+  \item No wet-lab experiments, binding assays, or stability measurements were
+  performed.
+  \item The vision model describes rendered images; it is not a structure
+  predictor and is not used for RMSD.
+  \item The public folding endpoint and the upstream model endpoint can rate
+  limit or fail; the case records successful answers only.
+  \item The case uses one protein pair and one model route; it is not a
+  benchmark.
+\end{enumerate}
+
+\section{Reproducibility}
+
+\begin{verbatim}
+python -m venv .venv
+pip install -r requirements.txt
+python scripts/render_structure.py
+export SCIFORGE_MODEL_ROUTER_RUNTIME_API_KEY=...
+python scripts/multimodal_qa.py
+\end{verbatim}
+
+The repository also contains the rendered images, the Q\&A transcript, the
+structure-analysis JSON, and the local SciForge session record under
+\texttt{reports/}.
+
+\section*{References}
+
+\begin{thebibliography}{9}
+\bibitem{proteinmpnn}
+J. Dauparas et al.,
+``Robust deep learning-based protein sequence design using ProteinMPNN,''
+\emph{Science}, vol. 378, pp. 49--56, 2022.
+doi:10.1126/science.add2187.
+
+\bibitem{esmfold}
+Z. Lin et al.,
+``Evolutionary-scale prediction of atomic-level protein structure with a
+language model,''
+\emph{Science}, vol. 379, pp. 1123--1130, 2023.
+doi:10.1126/science.deq1000.
+
+\bibitem{pdb1l2y}
+RCSB Protein Data Bank, entry 1L2Y.
+\url{https://www.rcsb.org/structure/1L2Y}.
+
+\bibitem{proteinmpnncode}
+ProteinMPNN official implementation.
+\url{https://github.com/dauparas/ProteinMPNN}.
+\end{thebibliography}
+
+\end{document}

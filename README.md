@@ -1,84 +1,212 @@
 # Protein Modality Understanding & Interaction
 
-A local SciForge case study for **multimodal protein understanding**: text, sequence, structure, and images routed through a text model, a vision model, and protein-analysis tools.
+A local **SciForge** case study for multimodal protein understanding and interaction. The system routes text, sequence, structure, and image inputs through a text model, a vision model, and deterministic protein-analysis tools, then combines the results into a scientific answer.
 
-This is a dry-lab demonstration. It does not claim experimental validation or target binding.
+This repository is a dry-lab demonstration. It is **not** a wet-lab validation, a target-binding campaign, or a clinical result.
+
+<p align="center">
+  <img src="images/structure-overview.png" alt="Trp-cage C-alpha trace" width="48%">
+  <img src="images/design-comparison.png" alt="Native vs design" width="48%">
+</p>
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [What is implemented](#what-is-implemented)
+- [System architecture](#system-architecture)
+- [Inputs and data provenance](#inputs-and-data-provenance)
+- [Model router configuration](#model-router-configuration)
+- [Multimodal interaction results](#multimodal-interaction-results)
+- [Quantitative tool route](#quantitative-tool-route)
+- [Repository layout](#repository-layout)
+- [Quick start](#quick-start)
+- [Reproduction](#reproduction)
+- [Local SciForge session](#local-sciforge-session)
+- [Scientific interpretation](#scientific-interpretation)
+- [Limitations](#limitations)
+- [Security and secrets](#security-and-secrets)
+- [Appendix: LaTeX report](#appendix-latex-report)
+- [References](#references)
+
+---
+
+## Overview
+
+Protein understanding is not a single-modality problem. A scientist may need to combine:
+
+- a paper or protocol (text),
+- a FASTA sequence,
+- a PDB/mmCIF structure,
+- a rendered structure image or a figure panel,
+- and a quantitative tool result.
+
+This project demonstrates that combination on a small, reproducible case: **Trp-cage TC5b (PDB 1L2Y)** and a **ProteinMPNN** design (`mpnn_8`).
+
+The goal is not to build a general protein foundation model. The goal is to show a clean **modality → route → interaction** loop:
 
 ```text
-Inputs                         Router                         Interaction
-──────                         ──────                         ───────────
-paper / notes        ──►  text route   ──►  explain method, interpret results
-FASTA sequence       ──►  tool route   ──►  ProteinMPNN / ESMFold
-PDB / mmCIF          ──►  tool route   ──►  RMSD, pLDDT, contacts, core residues
-structure image      ──►  vision route ──►  fold description, visual comparison
+text / sequence / structure / image
+        │
+        ▼
+  modality router
+  ├─ text route   → language model
+  ├─ vision route → multimodal model
+  └─ tool route   → local structure/sequence tools
+        │
+        ▼
+  grounded answer + evidence
 ```
 
 ---
 
-## What this case demonstrates
+## What is implemented
 
-The case uses Trp-cage TC5b (PDB **1L2Y**) and a ProteinMPNN design (`mpnn_8`) as the protein pair.
-
-| Modality | Input | Route | Output |
-|---|---|---|---|
-| Text | ProteinMPNN / ESMFold method description | text | mechanism explanation and evidence limits |
-| Sequence | FASTA `NLYIQWLKDGGPSSGRPPPS` | tool | design/validation artifacts |
-| Structure | PDB 1L2Y first model, `mpnn_8.pdb` | tool | RMSD, pLDDT, Cα contacts, hydrophobic core |
-| Image | Cα trace and native/design overlay | vision | fold description, labels, visual agreement |
-| Tool result | `analysis/structure-analysis.json` | text | scientific interpretation |
-
-The router uses:
-
-```text
-text route   → deepseek-v4.1-flash-1017
-vision route → deepseek-v4.1-flash-1017
-tool route   → local Python scripts
-```
-
-The router profile is in `config/router-profile.example.json`. Secrets are not stored in this repository.
-
----
-
-## Visual inputs
-
-### Structure overview
-
-![Trp-cage Cα trace](images/structure-overview.png)
-
-The image is a Cα trace of the 20-residue Trp-cage, colored from N-terminus (purple) to C-terminus (yellow). The hydrophobic core and polyproline region are labeled.
-
-### Native vs design
-
-![Native vs design](images/design-comparison.png)
-
-Left: native 1L2Y (grey) overlaid with the ProteinMPNN design (blue). Right: native Cα contact map at an 8 Å cutoff.
-
----
-
-## Multimodal interaction
-
-The full transcript is in [`reports/multimodal-qa.md`](reports/multimodal-qa.md). The model was given the images directly; no image-to-text pre-translation was used.
-
-| Question | Modality | Answer summary |
+| Capability | Status | Evidence |
 |---|---|---|
-| What does the structure image show? | image + text | Trp-cage TC5b Cα trace, colored by residue index, labeled residues |
-| Name a labeled residue other than Lys8 | image + text | `Ser20` |
-| Does the design follow the native backbone? | image + text | `Yes` |
-| Interpret the structure-analysis JSON | tool + text | `mpnn_8`, RMSD `0.734 Å`; does not prove experimental stability |
+| Text understanding | Done | `reports/text-route.md` |
+| Sequence input | Done | `inputs/native.fasta` |
+| Structure input (PDB) | Done | `inputs/1L2Y-first-model.pdb`, `inputs/mpnn_8.pdb` |
+| Structure rendering | Done | `images/structure-overview.png`, `images/design-comparison.png` |
+| Image upload in local SciForge thread | Done | `reports/sciForge-local-session.md` |
+| Multi-turn follow-up on the same image | Done | `Pro12` follow-up |
+| Vision model route | Done | image questions answered by `deepseek-v4.1-flash-1017` |
+| Tool route | Done | Kabsch RMSD, pLDDT, contacts |
+| Agent tool call inside SciForge | Done | `RMSD = 0.7651 Å` all-backbone; `0.73 Å` Cα |
+| Collaboration / cloud task | Not used | this is a local case by design |
+
+---
+
+## System architecture
+
+```text
+┌──────────────────────────────┐
+│ Inputs                       │
+│  text, FASTA, PDB, PNG       │
+└──────────────┬───────────────┘
+               │
+               ▼
+┌──────────────────────────────┐
+│ SciForge Model Router        │
+│  text route                  │
+│  vision route                │
+│  tool route                  │
+└──────────────┬───────────────┘
+               │
+     ┌─────────┼─────────┐
+     ▼         ▼         ▼
+  language   image     Python tools
+   model     model     (RMSD, pLDDT,
+                       contacts, render)
+     └─────────┼─────────┘
+               ▼
+      grounded multimodal answer
+```
+
+### Why three routes
+
+- **Text route** handles the paper/method context, explains inverse folding, and states evidence limits.
+- **Vision route** handles rendered structures and figure-like inputs; it is not used for quantitative geometry.
+- **Tool route** handles anything that must be exact: Kabsch alignment, pLDDT statistics, contact maps, and rendering.
+
+The important design choice is that the vision model is not asked to estimate RMSD from pixels. Geometry is computed by tools; the vision model describes what it sees.
+
+---
+
+## Inputs and data provenance
+
+### Protein pair
+
+| Item | Value |
+|---|---|
+| Target | Trp-cage TC5b |
+| PDB | [1L2Y](https://www.rcsb.org/structure/1L2Y) |
+| Model used | first NMR model, chain A |
+| Length | 20 aa |
+| Native sequence | `NLYIQWLKDGGPSSGRPPPS` |
+| Design | `mpnn_8` |
+| Design sequence | `AALAEWEARGGAAAGLPRPT` |
+
+### Files
+
+```text
+inputs/1L2Y-first-model.pdb   first NMR model, chain A
+inputs/mpnn_8.pdb             ESMFold structure of the design
+inputs/native.fasta           native sequence
+inputs/paper-excerpt.md       short method excerpt for text routing
+```
+
+### Why 1L2Y
+
+Trp-cage is small enough to render and analyze quickly, has a well-defined hydrophobic core and polyproline helix, and is a useful stress test for a multimodal pipeline: the fold is visible in a simple Cα trace, while the quantitative claims still require coordinates.
+
+---
+
+## Model router configuration
+
+The example profile is in [`config/router-profile.example.json`](config/router-profile.example.json). It contains no API key.
+
+```json
+{
+  "visionMode": "native",
+  "textReasoner": {
+    "baseUrl": "https://discovery-api.intern-ai.org.cn/v1",
+    "model": "deepseek-v4.1-flash-1017"
+  },
+  "translators": {
+    "vision": {
+      "baseUrl": "https://discovery-api.intern-ai.org.cn/v1",
+      "model": "deepseek-v4.1-flash-1017"
+    }
+  }
+}
+```
+
+### `visionMode: native`
+
+`native` means:
+
+> If the main text model declares image input, send images directly to the main model.
+
+The vision translator is configured to the same model as a fallback for profiles whose main model is text-only. The router catalog used for this run reported `input_modalities: ["text", "image"]`.
+
+### Rate limits
+
+The upstream endpoint returned intermittent HTTP 429 during the run. The Q&A script retries with backoff and records only successful answers. A 429 is a service condition, not a schema or configuration error.
+
+---
+
+## Multimodal interaction results
+
+Full transcript: [`reports/multimodal-qa.md`](reports/multimodal-qa.md).
+
+| # | Modality | Question | Answer |
+|---|---|---|---|
+| Q1 | image + text | What does the structure image show? | Trp-cage TC5b Cα trace, colored N→C, labeled residues |
+| Q2 | image + text | Name a labeled residue other than Lys8 | `Ser20` |
+| Q3 | image + text | Does the blue design follow the grey native? | `Yes` |
+| Q4 | tool + text | Interpret the structure-analysis JSON | `mpnn_8`, RMSD `0.734 Å`; no experimental proof |
 
 ### Text route
 
-The text model was asked why a 30% identity design can still preserve the fold and what pLDDT does not prove. Full answer: [`reports/text-route.md`](reports/text-route.md).
+Full answer: [`reports/text-route.md`](reports/text-route.md).
 
-Key answer:
+The text model explained:
 
-> ProteinMPNN is an inverse-folding model: it learns which sequences are compatible with a backbone rather than memorizing the native sequence. Many positions tolerate substitutions while preserving hydrophobic packing and hydrogen bonds. pLDDT is a predictor confidence score, not thermodynamic stability.
+- ProteinMPNN is an inverse-folding model: it learns backbone-compatible sequences rather than memorizing the native sequence.
+- A 30% identity design can still satisfy hydrophobic packing and hydrogen-bond constraints.
+- pLDDT is a predictor confidence score, not thermodynamic stability.
+
+### What the vision route was *not* asked to do
+
+The vision route was not asked to output a precise RMSD. It described the fold, labels, and visual agreement. The exact number came from the tool route. This separation is intentional and is the main scientific safeguard in the project.
 
 ---
 
 ## Quantitative tool route
 
-`analysis/structure-analysis.json` contains:
+`analysis/structure-analysis.json`:
 
 ```json
 {
@@ -97,7 +225,24 @@ Key answer:
 }
 ```
 
-The RMSD is a Kabsch alignment over all 20 Cα atoms. pLDDT is read from the ESMFold PDB B-factor column on a 0–1 scale.
+### Metrics
+
+| Metric | Method | Value |
+|---|---|---|
+| Cα RMSD | Kabsch superposition, 20 Cα atoms | `0.734 Å` |
+| All-backbone RMSD | Kabsch over 80 N/Cα/C/O atoms | `0.7651 Å` |
+| Mean pLDDT | ESMFold B-factor, 0–1 | `0.9155` |
+| Native Cα contacts | Cα–Cα ≤ 8 Å | `80` |
+| Hydrophobic core | visual/sequence annotation | Trp6, Leu7, Pro17–19 |
+
+The SciForge agent tool call independently returned:
+
+```text
+RMSD = 0.77 Å (0.7651 Å)
+Cα-only RMSD = 0.73 Å
+```
+
+with SVD and Horn quaternion implementations agreeing to `1e-4`.
 
 ---
 
@@ -107,6 +252,7 @@ The RMSD is a Kabsch alignment over all 20 Cα atoms. pLDDT is read from the ESM
 .
 ├── README.md
 ├── requirements.txt
+├── .gitignore
 ├── config/
 │   └── router-profile.example.json
 ├── inputs/
@@ -124,17 +270,26 @@ The RMSD is a Kabsch alignment over all 20 Cα atoms. pLDDT is read from the ESM
 │   ├── multimodal-qa.json
 │   ├── multimodal-qa.md
 │   ├── text-route.md
+│   ├── sciForge-local-session.md
 │   └── qa-run.log
-└── scripts/
-    ├── render_structure.py
-    └── multimodal_qa.py
+├── scripts/
+│   ├── render_structure.py
+│   └── multimodal_qa.py
+└── report/
+    ├── main.tex
+    └── README.md
 ```
 
 ---
 
-## Run locally
+## Quick start
 
-### 1. Python environment
+### Requirements
+
+- Python 3.11+
+- `numpy`, `pandas`, `matplotlib`
+- A running SciForge Model Router at `http://127.0.0.1:3892/v1`
+- A model route with image input for the vision questions
 
 ```bash
 python -m venv .venv
@@ -143,7 +298,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Render structure images
+### Render the images
 
 ```bash
 python scripts/render_structure.py
@@ -157,53 +312,168 @@ images/design-comparison.png
 analysis/image-summary.json
 ```
 
-### 3. Start the SciForge Model Router
+### Ask the multimodal questions
 
-The router must be running at `http://127.0.0.1:3892/v1`. The example profile uses the same model for text and vision:
-
-```json
-{
-  "visionMode": "native",
-  "textReasoner": { "model": "deepseek-v4.1-flash-1017" },
-  "translators": { "vision": { "model": "deepseek-v4.1-flash-1017" } }
-}
-```
-
-`visionMode: "native"` means: if the main text model declares image input, images go directly to it. The vision translator is a fallback for text-only main models.
-
-### 4. Run multimodal Q&A
+Set the router runtime key in the shell only:
 
 ```bash
-export SCIFORGE_MODEL_ROUTER_RUNTIME_API_KEY=...   # shell only; never commit
+export SCIFORGE_MODEL_ROUTER_RUNTIME_API_KEY=...
 python scripts/multimodal_qa.py
 ```
 
-The script retries HTTP 429 and records every answer in `reports/multimodal-qa.{json,md}`.
+The script builds data-URI image parts, calls the router, retries 429, and writes:
+
+```text
+reports/multimodal-qa.json
+reports/multimodal-qa.md
+```
+
+Never commit the runtime key.
 
 ---
 
-## What was actually verified
+## Reproduction
 
-- The vision route accepted a protein structure image and produced correct descriptions.
-- The local SciForge session accepted an attached image, answered the follow-up `Pro12`, and executed a local tool call returning `0.7651 Å` all-backbone RMSD (`0.73 Å` Cα). Full record: [`reports/sciForge-local-session.md`](reports/sciForge-local-session.md).
-- The text route explained inverse folding and pLDDT limits.
-- The tool route computed Kabsch RMSD, mean pLDDT, Cα contacts, and a structure overlay.
-- The router returned intermittent HTTP 429; the script retries and preserves successful answers.
+### Input preparation
+
+The first NMR model and native sequence are already in `inputs/`. To rebuild them:
+
+```bash
+python scripts/prepare_input.py \
+  --source data/1L2Y-first-model.pdb \
+  --case-root .
+```
+
+This is optional for the checked-in case.
+
+### ProteinMPNN
+
+The design and ESMFold structures are included. To regenerate the design from scratch, use the official ProteinMPNN repository:
+
+```bash
+git clone https://github.com/dauparas/ProteinMPNN.git third_party/ProteinMPNN
+python third_party/ProteinMPNN/protein_mpnn_run.py \
+  --pdb_path inputs/1L2Y-first-model.pdb \
+  --pdb_path_chains A \
+  --num_seq_per_target 8 \
+  --sampling_temp 0.1 \
+  --seed 37 \
+  --batch_size 1 \
+  --out_folder results/mpnn \
+  --path_to_model_weights third_party/ProteinMPNN/vanilla_model_weights
+```
+
+### Folding and scoring
+
+The case used ESMFold:
+
+```text
+POST https://api.esmatlas.com/foldSequence/v1/pdb/
+Content-Type: text/plain
+```
+
+The returned PDB B-factor column is interpreted as pLDDT on a 0–1 scale.
+
+---
+
+## Local SciForge session
+
+The actual local interaction is documented in [`reports/sciForge-local-session.md`](reports/sciForge-local-session.md).
+
+```text
+attach structure-overview.png
+  → “Describe this protein structure image…”
+  → Trp-cage TC5b / 1L2Y description
+
+same thread, follow-up
+  → “Name one labeled residue other than Lys8”
+  → Pro12
+
+tool call
+  → Kabsch RMSD
+  → 0.7651 Å all-backbone / 0.73 Å Cα
+```
+
+This is a local SciForge thread, not a collaboration project and not a cloud task.
+
+---
+
+## Scientific interpretation
+
+The case supports a narrow claim:
+
+> For a 20-residue mini-protein, a multimodal pipeline can combine a rendered structure, a text explanation, and a deterministic geometry tool to produce a grounded description of the fold and the design.
+
+It does **not** support claims about:
+
+- experimental foldability,
+- thermodynamic stability,
+- binding affinity,
+- expression,
+- immunogenicity,
+- or generalization to large proteins.
+
+The strongest evidence in the repository is the separation of concerns:
+
+- vision describes appearance,
+- text explains method,
+- tools compute geometry.
+
+---
 
 ## Limitations
 
-- **No wet-lab validation.** No expression, purification, binding, or stability measurements.
-- **No target binding.** The case redesigns a standalone mini-protein.
-- **Small protein.** 1L2Y is 20 residues; results do not generalize to large proteins.
-- **Model confidence ≠ stability.** pLDDT and RMSD are computational signals.
-- **Vision is not a structure predictor.** The vision model describes the rendered image; quantitative geometry comes from the tool route.
-- **Rate limits.** The public/upstream model endpoint may return 429; the transcript records only successful answers.
+1. **Small protein.** Trp-cage is 20 residues; it is a toy model for multimodal interaction, not a benchmark.
+2. **Dry-lab only.** No wet-lab experiments were performed.
+3. **No target binding.** The case redesigns a standalone mini-protein.
+4. **Vision is not a geometry engine.** Image answers are qualitative; RMSD comes from coordinates.
+5. **Public folding API.** ESMFold availability and rate limits are external. The upstream model endpoint returned 429 during this run.
+6. **Single case.** One protein pair, one model route, one seed; no statistical claim.
+7. **No cross-user evaluation.** The interaction was tested in a local single-user SciForge session.
+
+---
+
+## Security and secrets
+
+- `config/router-profile.example.json` contains **no** API key.
+- The runtime key is read from `SCIFORGE_MODEL_ROUTER_RUNTIME_API_KEY` at run time.
+- The repository contains no cloud tokens, device keys, or private workspace paths beyond the documented local case.
+- Do not commit `.env`, router keys, or generated screenshots containing account information.
+
+---
+
+## Appendix: LaTeX report
+
+A self-contained LaTeX report is provided at [`report/main.tex`](report/main.tex). It covers:
+
+- motivation and architecture,
+- data and methods,
+- quantitative results,
+- multimodal Q&A,
+- limitations and reproducibility.
+
+Compile from the `report/` directory:
+
+```bash
+pdflatex main.tex
+pdflatex main.tex
+```
+
+The report uses `../images/` for figures. If your TeX installation is minimal, install `graphicx`, `booktabs`, `geometry`, `hyperref`, `amsmath`, and `caption`.
 
 ---
 
 ## References
 
-- Dauparas et al., *Science* 378, 49–56 (2022). DOI: [10.1126/science.add2187](https://doi.org/10.1126/science.add2187)
-- Lin et al., *Science* 379, 1123–1130 (2023). DOI: [10.1126/science.deq1000](https://doi.org/10.1126/science.deq1000)
-- PDB 1L2Y: https://www.rcsb.org/structure/1L2Y
-- ProteinMPNN: https://github.com/dauparas/ProteinMPNN
+1. Dauparas, J. et al. **Robust deep learning-based protein sequence design using ProteinMPNN.** *Science* 378, 49–56 (2022). DOI: [10.1126/science.add2187](https://doi.org/10.1126/science.add2187)
+2. Lin, Z. et al. **Evolutionary-scale prediction of atomic-level protein structure with a language model.** *Science* 379, 1123–1130 (2023). DOI: [10.1126/science.deq1000](https://doi.org/10.1126/science.deq1000)
+3. PDB 1L2Y: https://www.rcsb.org/structure/1L2Y
+4. ProteinMPNN official code: https://github.com/dauparas/ProteinMPNN
+
+---
+
+## Acknowledgements
+
+- ProteinMPNN authors for the model, code, and weights.
+- ESMFold / ESM Atlas team for the public folding endpoint.
+- SciForge for the local multimodal workspace used to run and document the case.
