@@ -30,6 +30,34 @@ BASIC_NITROGENS = {
 # excluding CB does not change which residues the core scan reports.
 INDOLE_RING = {"CG", "CD1", "CD2", "NE1", "CE2", "CE3", "CZ2", "CZ3", "CH2"}
 
+# McGaughey et al. 1998 measure aromatic pairs two ways: R_clo, the closest
+# approach of the ring atoms, and R_cen, the centroid separation. For Trp they
+# take the centroid of the five-membered portion of the indole only.
+AROMATIC_CENTROID_ATOMS = {
+    "PHE": ("CG", "CD1", "CD2", "CE1", "CE2", "CZ"),
+    "TYR": ("CG", "CD1", "CD2", "CE1", "CE2", "CZ"),
+    "TRP": ("CG", "CD1", "NE1", "CE2", "CD2"),
+    "HIS": ("CG", "ND1", "CD2", "CE1", "NE2"),
+}
+AROMATIC_RING_ATOMS = {
+    "PHE": AROMATIC_CENTROID_ATOMS["PHE"],
+    "TYR": AROMATIC_CENTROID_ATOMS["TYR"],
+    "TRP": ("CG", "CD1", "CD2", "NE1", "CE2", "CE3", "CZ2", "CZ3", "CH2"),
+    "HIS": AROMATIC_CENTROID_ATOMS["HIS"],
+}
+STACKING_R_CLO = 4.5
+STACKING_R_CEN = 7.5
+
+# Kumar and Nussinov additionally require the charged functional groups'
+# centroids to be within the cutoff, which excludes pairs that meet edge-on.
+CHARGED_GROUP_ATOMS = {
+    "ASP": ("CG", "OD1", "OD2"),
+    "GLU": ("CD", "OE1", "OE2"),
+    "ARG": ("CZ", "NE", "NH1", "NH2"),
+    "LYS": ("NZ",),
+    "HIS": ("CG", "ND1", "CD2", "CE1", "NE2"),
+}
+
 SALT_BRIDGE_CUTOFF = 4.0
 CORE_CUTOFF = 5.0
 CONTACT_CUTOFF = 8.0
@@ -138,6 +166,71 @@ def contact_map(
     return ((distances <= cutoff) & (separation >= min_separation)).astype(float)
 
 
+def cb_trace(atoms: list[Atom]) -> tuple[np.ndarray, list[str], list[str]]:
+    """CB coordinates, falling back to CA for glycine, as CASP counts contacts."""
+    by_residue: dict[int, dict[str, Atom]] = {}
+    for atom in atoms:
+        by_residue.setdefault(atom.resid, {})[atom.name] = atom
+    coords, labels, fell_back = [], [], []
+    for resid in sorted(by_residue):
+        names = by_residue[resid]
+        if "CB" in names:
+            coords.append(names["CB"].xyz)
+        elif "CA" in names:
+            coords.append(names["CA"].xyz)
+            fell_back.append(label(atoms, resid))
+        else:
+            raise SystemExit(f"Residue {resid} has neither CB nor CA")
+        labels.append(label(atoms, resid))
+    return np.array(coords), labels, fell_back
+
+
+def ring_atoms(atoms: list[Atom], resid: int, table: dict) -> np.ndarray | None:
+    """Coordinates of one residue's aromatic ring atoms, or None if incomplete."""
+    resname = next((a.resname for a in atoms if a.resid == resid), None)
+    wanted = table.get(resname or "")
+    if not wanted:
+        return None
+    found = {a.name: a.xyz for a in atoms if a.resid == resid and a.name in wanted}
+    if len(found) != len(wanted):
+        return None
+    return np.array([found[name] for name in wanted])
+
+
+def aromatic_stacking(atoms: list[Atom]) -> list[dict]:
+    """Aromatic pairs meeting the McGaughey criteria.
+
+    A pair counts when R_clo < 4.5 A and/or R_cen < 7.5 A. R_clo is reported
+    for the whole ring system and, for Trp, also for the five-membered portion
+    alone, because the paper's centroid rule does not say which set R_clo uses
+    and the two differ.
+    """
+    aromatics = sorted({
+        a.resid for a in atoms if a.resname in AROMATIC_CENTROID_ATOMS
+    })
+    pairs = []
+    for first, second in itertools.combinations(aromatics, 2):
+        centroids = [ring_atoms(atoms, r, AROMATIC_CENTROID_ATOMS) for r in (first, second)]
+        rings = [ring_atoms(atoms, r, AROMATIC_RING_ATOMS) for r in (first, second)]
+        if any(c is None for c in centroids) or any(r is None for r in rings):
+            continue
+        r_cen = float(np.linalg.norm(centroids[0].mean(0) - centroids[1].mean(0)))
+        r_clo = min(
+            float(np.linalg.norm(a - b)) for a in rings[0] for b in rings[1]
+        )
+        r_clo_centroid_set = min(
+            float(np.linalg.norm(a - b)) for a in centroids[0] for b in centroids[1]
+        )
+        pairs.append({
+            "residues": [label(atoms, first), label(atoms, second)],
+            "r_clo_angstrom": round(r_clo, 2),
+            "r_clo_centroid_atoms_angstrom": round(r_clo_centroid_set, 2),
+            "r_cen_angstrom": round(r_cen, 2),
+            "stacking": r_clo < STACKING_R_CLO or r_cen < STACKING_R_CEN,
+        })
+    return pairs
+
+
 def count_contacts(coords: np.ndarray, **kwargs) -> int:
     return int(contact_map(coords, **kwargs).sum() // 2)
 
@@ -198,12 +291,39 @@ def hydrophobic_core(atoms: list[Atom], cutoff: float = CORE_CUTOFF) -> dict:
     }
 
 
-def salt_bridges(atoms: list[Atom], cutoff: float = SALT_BRIDGE_CUTOFF) -> list[dict]:
-    """Carboxyl-oxygen to basic-nitrogen pairs within the cutoff."""
+def charged_group_distance(atoms: list[Atom], first: int, second: int) -> float | None:
+    """Separation of two residues' charged-group centroids, or None if absent."""
+    centroids = []
+    for resid in (first, second):
+        resname = next((a.resname for a in atoms if a.resid == resid), None)
+        wanted = CHARGED_GROUP_ATOMS.get(resname or "")
+        if not wanted:
+            return None
+        found = [a.xyz for a in atoms if a.resid == resid and a.name in wanted]
+        if len(found) != len(wanted):
+            return None
+        centroids.append(np.array(found).mean(0))
+    return round(float(np.linalg.norm(centroids[0] - centroids[1])), 2)
+
+
+def salt_bridges(
+    atoms: list[Atom],
+    cutoff: float = SALT_BRIDGE_CUTOFF,
+    acidic_any_atom: bool = False,
+) -> list[dict]:
+    """Acidic-to-basic pairs within the cutoff.
+
+    By default the acidic side is the carboxyl oxygens only, which is the
+    convention Donald et al. attribute to Barlow and Thornton. Setting
+    `acidic_any_atom` widens it to every atom of the acidic residue, which is
+    the criterion Donald et al. apply themselves; the two are not equivalent.
+    """
     acidic: dict[int, list[Atom]] = {}
     basic: dict[int, list[Atom]] = {}
     for atom in atoms:
-        if atom.name in ACIDIC_OXYGENS.get(atom.resname, ()):
+        if acidic_any_atom and atom.resname in ACIDIC_OXYGENS:
+            acidic.setdefault(atom.resid, []).append(atom)
+        elif not acidic_any_atom and atom.name in ACIDIC_OXYGENS.get(atom.resname, ()):
             acidic.setdefault(atom.resid, []).append(atom)
         elif atom.name in BASIC_NITROGENS.get(atom.resname, ()):
             basic.setdefault(atom.resid, []).append(atom)
@@ -214,10 +334,13 @@ def salt_bridges(atoms: list[Atom], cutoff: float = SALT_BRIDGE_CUTOFF) -> list[
             for a, b in itertools.product(acidic[acid_id], basic[basic_id])
         )
         if distance <= cutoff:
+            centroid = charged_group_distance(atoms, acid_id, basic_id)
             found.append({
                 "acidic": label(atoms, acid_id),
                 "basic": label(atoms, basic_id),
                 "min_distance_angstrom": round(distance, 2),
+                "charged_group_centroid_angstrom": centroid,
+                "meets_centroid_criterion": None if centroid is None else centroid <= cutoff,
             })
     return sorted(found, key=lambda item: item["min_distance_angstrom"])
 
@@ -304,6 +427,72 @@ def sensitivity_report(native: list[Atom], design: list[Atom]) -> str:
             previous = found
 
     lines.append("")
+    lines.append("2b. SALT BRIDGES UNDER THE WIDER ACIDIC SET (any atom of Asp/Glu)")
+    for name, atoms in (("native", native), ("design", design)):
+        lines.append(f"  --- {name} ---")
+        previous = None
+        for cutoff in frange(3.0, 6.0, 0.25):
+            found = salt_bridges(atoms, cutoff, acidic_any_atom=True)
+            text = "; ".join(
+                f"{b['acidic']}-{b['basic']} {b['min_distance_angstrom']}" for b in found
+            ) or "(none)"
+            mark = "" if found == previous else "   <-- changed"
+            lines.append(f"    {cutoff:4.2f} A  n={len(found)}  {text}{mark}")
+            previous = found
+
+    lines.append("")
+    lines.append("2c. THE THREE SALT-BRIDGE CONVENTIONS AT 4 A, COMPARED")
+    lines.append("  A pair can meet one and fail another; the centroid rule is the strictest.")
+    for name, atoms in (("native", native), ("design", design)):
+        strict = salt_bridges(atoms, SALT_BRIDGE_CUTOFF)
+        wide = salt_bridges(atoms, SALT_BRIDGE_CUTOFF, acidic_any_atom=True)
+        seen = {(b["acidic"], b["basic"]) for b in strict} | {
+            (b["acidic"], b["basic"]) for b in wide
+        }
+        if not seen:
+            lines.append(f"  {name:7s} no pair under any convention")
+            continue
+        for pair in sorted(seen):
+            by_strict = next((b for b in strict if (b["acidic"], b["basic"]) == pair), None)
+            by_wide = next((b for b in wide if (b["acidic"], b["basic"]) == pair), None)
+            centroid = charged_group_distance(
+                atoms,
+                next(a.resid for a in atoms if label(atoms, a.resid) == pair[0]),
+                next(a.resid for a in atoms if label(atoms, a.resid) == pair[1]),
+            )
+            lines.append(
+                f"  {name:7s} {pair[0]}-{pair[1]}"
+                f"  carboxylO-N={by_strict['min_distance_angstrom'] if by_strict else 'fails'}"
+                f"  anyAtom-N={by_wide['min_distance_angstrom'] if by_wide else 'fails'}"
+                f"  centroid={centroid}"
+                f"  ({'meets' if centroid is not None and centroid <= SALT_BRIDGE_CUTOFF else 'fails'}"
+                f" the centroid rule)"
+            )
+
+    lines.append("")
+    lines.append("2d. AROMATIC STACKING (McGaughey: R_clo < 4.5 and/or R_cen < 7.5)")
+    for name, atoms in (("native", native), ("design", design)):
+        pairs = aromatic_stacking(atoms)
+        if not pairs:
+            aromatics = [
+                label(atoms, r) for r in sorted({
+                    a.resid for a in atoms if a.resname in AROMATIC_CENTROID_ATOMS
+                })
+            ]
+            lines.append(
+                f"  {name:7s} no pair: aromatic residues are {', '.join(aromatics) or 'none'}"
+            )
+            continue
+        for pair in pairs:
+            lines.append(
+                f"  {name:7s} {'-'.join(pair['residues'])}"
+                f"  R_clo(whole ring)={pair['r_clo_angstrom']}"
+                f"  R_clo(centroid set)={pair['r_clo_centroid_atoms_angstrom']}"
+                f"  R_cen={pair['r_cen_angstrom']}"
+                f"  stacking={pair['stacking']}"
+            )
+
+    lines.append("")
     lines.append("3. CA-CA CONTACT COUNTS vs CUTOFF AND SEQUENCE SEPARATION (native)")
     coords, _, _ = ca_trace(native)
     lines.append(f"  {len(coords)} residues; the diagonal adds {len(coords) // 2} pairs when halved")
@@ -316,6 +505,27 @@ def sensitivity_report(native: list[Atom], design: list[Atom]) -> str:
             f"   {cutoff:4.1f}  |   {with_diagonal:5d}   |   {counts[0]:5d}  |"
             f" {counts[1]:3d} | {counts[2]:3d} | {counts[3]:3d}"
         )
+
+    lines.append("")
+    lines.append("3b. SAME COUNTS UNDER THE CASP CONVENTION: CB, CA for Gly, strictly <")
+    for name, atoms in (("native", native), ("design", design)):
+        coords, _, fell_back = cb_trace(atoms)
+        lines.append(
+            f"  --- {name}: {len(coords)} residues, CA used for "
+            f"{', '.join(fell_back) or 'no residue'} ---"
+        )
+        lines.append("  cutoff | incl.diag | |i-j|>=1 | >=2 | >=3 | >=6 (CASP)")
+        indices = np.arange(len(coords))
+        separation = np.abs(indices[:, None] - indices[None, :])
+        distances = np.linalg.norm(coords[:, None, :] - coords[None, :, :], axis=-1)
+        for cutoff in frange(6.0, 10.0, 0.5):
+            strict = distances < cutoff
+            with_diagonal = int(strict.sum() // 2)
+            counts = [int((strict & (separation >= s)).sum() // 2) for s in (1, 2, 3, 6)]
+            lines.append(
+                f"   {cutoff:4.1f}  |   {with_diagonal:5d}   |   {counts[0]:5d}  |"
+                f" {counts[1]:3d} | {counts[2]:3d} | {counts[3]:3d}"
+            )
     return "\n".join(lines)
 
 
@@ -435,6 +645,7 @@ def main() -> int:
         **plddt_summary(native_b),
         "hydrophobic_core": core,
         "salt_bridges": bridges,
+        "aromatic_stacking": aromatic_stacking(native),
     }
     design_block = {
         "name": design_path.stem,
@@ -448,6 +659,7 @@ def main() -> int:
         **plddt_summary(design_b),
         "hydrophobic_core": hydrophobic_core(design),
         "salt_bridges": salt_bridges(design),
+        "aromatic_stacking": aromatic_stacking(design),
     }
 
     structure_analysis = {"native": native_block, "design": design_block}

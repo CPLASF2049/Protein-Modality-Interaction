@@ -43,7 +43,21 @@
       {
         "acidic": "Asp9",
         "basic": "Arg16",
-        "min_distance_angstrom": 3.43
+        "min_distance_angstrom": 3.43,
+        "charged_group_centroid_angstrom": 4.77,
+        "meets_centroid_criterion": false
+      }
+    ],
+    "aromatic_stacking": [
+      {
+        "residues": [
+          "Tyr3",
+          "Trp6"
+        ],
+        "r_clo_angstrom": 3.49,
+        "r_clo_centroid_atoms_angstrom": 4.76,
+        "r_cen_angstrom": 5.9,
+        "stacking": true
       }
     ]
   },
@@ -88,6 +102,7 @@
         }
       ]
     },
-    "salt_bridges": []
+    "salt_bridges": [],
+    "aromatic_stacking": []
   }
 }
