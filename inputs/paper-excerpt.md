@@ -1,4 +1,4 @@
-﻿# Method excerpt (paraphrased for routing tests)
+# Method excerpt (paraphrased for routing tests)
 
 ProteinMPNN is a message-passing neural network that performs inverse folding:
 given a protein backbone, it predicts an amino-acid sequence compatible with
