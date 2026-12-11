@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from datetime import datetime, timezone
 import json
 import os
 import time
@@ -161,6 +162,11 @@ def main() -> int:
                 "answer": answer,
                 "attempts": attempts,
                 "failures": failures,
+                "model": MODEL,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "latency_ms": None,
+                "temperature": None,
+                "seed": None,
             })
             print(answer[:400])
         transcript_path.write_text(

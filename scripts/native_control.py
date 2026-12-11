@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime, timezone
 import time
 import urllib.error
 import urllib.request
@@ -15,8 +16,8 @@ NATIVE = "NLYIQWLKDGGPSSGRPPPS"
 ESMFOLD_URL = "https://api.esmatlas.com/foldSequence/v1/pdb/"
 
 
-def fold(sequence: str, destination: Path, retries: int = 4) -> None:
-    if destination.exists() and destination.stat().st_size > 0:
+def fold(sequence: str, destination: Path, retries: int = 4, refold: bool = False) -> None:
+    if not refold and destination.exists() and destination.stat().st_size > 0:
         return
     request = urllib.request.Request(
         ESMFOLD_URL,
@@ -39,10 +40,11 @@ def fold(sequence: str, destination: Path, retries: int = 4) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--refold", action="store_true", help="Ignore the cached native PDB and call ESMFold again.")
     args = parser.parse_args()
     root = args.root.resolve()
     native_structure = root / "inputs" / "native.esmfold.pdb"
-    fold(NATIVE, native_structure)
+    fold(NATIVE, native_structure, refold=args.refold)
     native_ca, _ = parse_ca(root / "inputs" / "1L2Y-first-model.pdb")
     folded_ca, folded_plddt = parse_ca(native_structure)
     if len(native_ca) != len(folded_ca):
@@ -50,6 +52,7 @@ def main() -> int:
     result = {
         "sequence": NATIVE,
         "source": "ESMFold public API",
+        "folded_at": datetime.fromtimestamp(native_structure.stat().st_mtime, tz=timezone.utc).isoformat(),
         "structure": native_structure.relative_to(root).as_posix(),
         "ca_rmsd_to_1L2Y": round(kabsch_rmsd(folded_ca, native_ca), 4),
         "mean_plddt": round(float(folded_plddt.mean()), 4),

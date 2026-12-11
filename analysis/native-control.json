@@ -1,6 +1,7 @@
 {
   "sequence": "NLYIQWLKDGGPSSGRPPPS",
   "source": "ESMFold public API",
+  "folded_at": "2026-12-11T06:30:50.305596+00:00",
   "structure": "inputs/native.esmfold.pdb",
   "ca_rmsd_to_1L2Y": 0.5115,
   "mean_plddt": 0.9115,

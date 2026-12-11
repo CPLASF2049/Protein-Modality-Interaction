@@ -194,6 +194,8 @@ Full transcript: [`reports/multimodal-qa.md`](reports/multimodal-qa.md).
 | Q3 | image + text | Does the blue design follow the grey native? | `Yes` |
 | Q4 | tool + text | Interpret the structure-analysis JSON | `mpnn_8`, RMSD `0.734 Å`; no experimental proof |
 
+The workbench session answers the analogous follow-up with `Pro12`, while this scripted table reports `Ser20` from an independent run. Both labels are visible in the image; the difference is stochastic decoding, not a contradiction.
+
 ### Text route
 
 Full answer: [`reports/text-route.md`](reports/text-route.md).
@@ -285,6 +287,7 @@ The vision route was not asked to output a precise RMSD. It described the fold, 
 | Mean pLDDT (design) | ESMFold B-factor, 0–1 | `0.9155` |
 | Mean pLDDT (native) | — | `null`: 1L2Y is NMR and carries no pLDDT |
 | Native Cα contacts | Cα–Cα ≤ 8 Å, `\|i-j\| >= 1` (a convention, see below) | `70` |
+| Design Cα contacts | same convention, same 8 Å cutoff | `73` |
 | Hydrophobic core | side-chain heavy atoms ≤ 5 Å from the Trp6 side chain | Tyr3, Leu7, Pro12, Arg16, Pro18, Pro19 |
 | Salt bridges (native) | carboxyl O to basic N ≤ 4 Å | Asp9–Arg16, 3.43 Å |
 | Salt bridges (design) | same scan | none |
@@ -503,14 +506,19 @@ ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1`
 
 ```text
 .
+├── .github/workflows/tests.yml
+├── CITATION.cff
+├── LICENSE
 ├── README.md
+├── pytest.ini
 ├── requirements.txt
-├── .gitignore
+├── requirements.lock
 ├── config/
 │   └── router-profile.example.json
 ├── inputs/
 │   ├── 1L2Y-first-model.pdb
 │   ├── mpnn_8.pdb
+│   ├── native.esmfold.pdb
 │   ├── native.fasta
 │   └── paper-excerpt.md
 ├── images/
@@ -518,7 +526,9 @@ ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1`
 │   └── design-comparison.png
 ├── analysis/
 │   ├── image-summary.json
-│   └── structure-analysis.json
+│   ├── structure-analysis.json
+│   ├── native-control.json
+│   └── contact-counts.json
 ├── reports/
 │   ├── multimodal-qa.json
 │   ├── multimodal-qa.md
@@ -526,14 +536,44 @@ ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1`
 │   ├── sciForge-local-session.md
 │   └── qa-run.log
 ├── scripts/
+│   ├── __init__.py
+│   ├── geometry.py
+│   ├── native_control.py
 │   ├── render_structure.py
 │   └── multimodal_qa.py
-└── report/
-    ├── main.tex
-    └── README.md
+├── tests/
+│   └── test_geometry.py
+├── report/
+│   ├── main.tex
+│   ├── main.pdf
+│   └── README.md
+└── protein_modality_case/
+    ├── body.tex
+    ├── protein_modality_appendix.tex
+    ├── preview.tex
+    ├── preview.pdf
+    ├── README.md
+    └── figures/
 ```
 
+`report/` is the standalone report; `protein_modality_case/` is the paper fragment package (Results 2.2 + Appendix B). They share the same corrected numbers. The `figures/` copy in `protein_modality_case/` is intentional so Overleaf can compile the package without the rest of the repository.
+
 ---
+
+## All generated designs
+
+`mpnn_8` is the highest-pLDDT design among the six that folded, but the selection was post hoc. All eight outputs are listed here so the reader can see the spread:
+
+| Design | Sequence | Mean pLDDT | Cα RMSD | Status |
+|---|---|---:|---:|---|
+| mpnn_1 | `EALQEWLARGGAASGQPRPE` | — | — | ESMFold 504 |
+| mpnn_2 | `EALQRWLARGGANSGEPRPV` | 0.91 | 0.58 Å | folded |
+| mpnn_3 | `EALQRWRALGGEKAGLPPPV` | 0.87 | 1.40 Å | folded |
+| mpnn_4 | `QARQEWLAQGGENAGRPAPV` | 0.84 | 0.99 Å | folded |
+| mpnn_5 | `AALQEWLARGGAAAGEPRPV` | — | — | ESMFold 504 |
+| mpnn_6 | `EALQQWLARGGENAGLPRPL` | 0.87 | 0.74 Å | folded |
+| mpnn_7 | `EALREWEARGGENAGLPRPV` | 0.90 | 0.79 Å | folded |
+| mpnn_8 | `AALAEWEARGGAAAGLPRPT` | 0.92 | 0.73 Å | folded, selected |
 
 ## Quick start
 

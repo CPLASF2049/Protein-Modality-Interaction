@@ -8,7 +8,12 @@
     "answer": "This image shows the Cα trace of the Trp-cage TC5b miniprotein (1L2Y, first model) in its compact Trp-cage fold, colored by residue index from N-terminus (dark purple) to C-terminus (yellow), with labeled residues such as Trp6.",
     "attempts": null,
     "failures": [],
-    "accounting_note": "Historical transcript; attempt/failure fields are populated by the current script."
+    "accounting_note": "Historical transcript; attempt/failure fields are populated by the current script.",
+    "model": "sciforge-router",
+    "timestamp": null,
+    "latency_ms": null,
+    "temperature": null,
+    "seed": null
   },
   {
     "modality": "image + text",
@@ -19,7 +24,12 @@
     "answer": "Ser20",
     "attempts": null,
     "failures": [],
-    "accounting_note": "Historical transcript; attempt/failure fields are populated by the current script."
+    "accounting_note": "Historical transcript; attempt/failure fields are populated by the current script.",
+    "model": "sciforge-router",
+    "timestamp": null,
+    "latency_ms": null,
+    "temperature": null,
+    "seed": null
   },
   {
     "modality": "image + text",
@@ -30,7 +40,12 @@
     "answer": "Yes",
     "attempts": null,
     "failures": [],
-    "accounting_note": "Historical transcript; attempt/failure fields are populated by the current script."
+    "accounting_note": "Historical transcript; attempt/failure fields are populated by the current script.",
+    "model": "sciforge-router",
+    "timestamp": null,
+    "latency_ms": null,
+    "temperature": null,
+    "seed": null
   },
   {
     "modality": "tool result + text",
@@ -39,6 +54,11 @@
     "answer": "The best design is **mpnn_8.pdb**, with an **RMSD to native of 0.734 Å**. This result does **not** prove that the design is experimentally stable or functionally valid, since it is based only on computational metrics.",
     "attempts": null,
     "failures": [],
-    "accounting_note": "Historical transcript; attempt/failure fields are populated by the current script."
+    "accounting_note": "Historical transcript; attempt/failure fields are populated by the current script.",
+    "model": "sciforge-router",
+    "timestamp": null,
+    "latency_ms": null,
+    "temperature": null,
+    "seed": null
   }
 ]
