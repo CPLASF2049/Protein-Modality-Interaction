@@ -179,7 +179,7 @@ The vision translator is configured to the same model as a fallback for profiles
 
 ### Rate limits
 
-The upstream endpoint returned intermittent HTTP 429 during the run. The Q&A script retries with backoff and records only successful answers. A 429 is a service condition, not a schema or configuration error.
+The upstream endpoint returned intermittent HTTP 429 during the run. The current Q&A script retries with backoff and records attempts, failures, the selected model, and timestamps alongside successful answers. The checked-in historical transcript predates that accounting and marks `attempts` as null. A 429 is a service condition, not a schema or configuration error.
 
 ---
 
