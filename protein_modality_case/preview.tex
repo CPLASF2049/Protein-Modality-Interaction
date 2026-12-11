@@ -1,52 +1,97 @@
-﻿% Standalone preview for the protein modality case.
-% The fragments body.tex and protein_modality_appendix.tex set no fonts,
-% colours, or caption styles; they inherit the paper's styles when \input.
+﻿% Standalone preview of protein_modality_appendix.tex.
+% Visual stack mirrors GBM_case_appendix/preview.tex: Times body,
+% Helvetica-ratio sans, blue section headings, sans caption, running header.
+% The fragment itself sets no fonts, colours, or caption styles.
+
 \documentclass[10pt,a4paper]{article}
 
-\usepackage{lmodern}
+\usepackage{times}
 \usepackage[scaled=0.91]{helvet}
-\usepackage{flafter}
+\renewcommand{\ttdefault}{phv}
+
 \usepackage[
   top=2.0cm, bottom=2.0cm, left=1.75cm, right=1.75cm,
   headheight=14pt, headsep=12pt, footskip=22pt
 ]{geometry}
+
 \setlength{\parindent}{1.0em}
 \setlength{\parskip}{0pt}
 \linespread{1.06}
 \usepackage{indentfirst}
+
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{xcolor}
+\usepackage{flafter}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{verbatim}
-\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\urlstyle{same}
+
+\definecolor{ncsblue}{RGB}{0, 68, 124}
+\definecolor{ncsrule}{RGB}{30, 41, 59}
+\definecolor{ncsmuted}{RGB}{100, 116, 139}
+
+\makeatletter
+% GBM-style section: sans, large bold, blue, ragged right.
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {13pt plus 2pt minus 2pt}{4pt}%
+  {\sffamily\large\bfseries\color{ncsblue}\raggedright}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {9pt plus 2pt minus 1pt}{2.5pt}%
+  {\sffamily\normalsize\bfseries\raggedright}}
+
+% GBM-style caption: footnotesize sans, bold label, pipe separator.
+\long\def\@makecaption#1#2{%
+  \vskip 6pt
+  \begingroup
+  \footnotesize\sffamily\raggedright
+  \textbf{#1 \textbar\ }#2\par
+  \endgroup}
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{Table}
+
+% Running header/footer without fancyhdr.
+\def\ps@gbm{%
+  \def\@oddhead{\scriptsize\sffamily\color{ncsmuted}%
+    \textbf{nature computational science}\;\textbar\;Preprint Report (Version 1)%
+    \hfil SciForge Team}%
+  \def\@evenhead{\@oddhead}%
+  \def\@oddfoot{\hfil\footnotesize\sffamily\color{ncsmuted}\thepage}%
+  \def\@evenfoot{\@oddfoot}%
+  \let\@mkboth\@gobbletwo}
+\makeatother
+\pagestyle{gbm}
 \emergencystretch=1.4em
 
 \graphicspath{{./}{./figures/}}
 
 \begin{document}
 
-\section{Results 2.2 preview}
+\section*{Results 2.2 preview}
 \input{body.tex}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=482pt]{figures/fig3_scientific_modalities.pdf}
-\caption{Scientific modality understanding and tool-grounded interaction. (a) The router separates text, native vision, and deterministic tools. (b) A local session uploads a C$\alpha$ trace, answers a follow-up, and requests a tool. (c) The design comparison and tool-anchored metrics; the boundary note limits the claim to computational comparison.}
+\caption{Scientific modality understanding and tool-grounded interaction.
+(a) The router separates text, native vision, and deterministic tools.
+(b) A local session uploads a C$\alpha$ trace, answers a follow-up, and requests
+a tool. (c) The design comparison and tool-anchored metrics; the boundary note
+limits the claim to computational comparison.}
 \label{fig:scientific-modalities}
 \end{figure}
 
 \clearpage
 \appendix
-\setcounter{section}{1}
-\renewcommand{\thesection}{\Alph{section}}
+\setcounter{section}{6}
+\renewcommand{\thesection}{Appendix~\Alph{section}}
 \setcounter{figure}{0}
-\renewcommand{\thefigure}{\thesection\arabic{figure}}
-\renewcommand{\theHfigure}{appendix.\thesection.\arabic{figure}}
+\renewcommand{\thefigure}{\Alph{section}\arabic{figure}}
 \setcounter{table}{0}
-\renewcommand{\thetable}{\thesection\arabic{table}}
-\renewcommand{\theHtable}{appendix.\thesection.\arabic{table}}
+\renewcommand{\thetable}{\Alph{section}\arabic{table}}
 \input{protein_modality_appendix.tex}
 
 \end{document}
