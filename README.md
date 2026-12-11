@@ -25,6 +25,7 @@ This repository is a dry-lab demonstration. It is **not** a wet-lab validation, 
 - [Reproduction](#reproduction)
 - [Local SciForge session](#local-sciforge-session)
 - [Scientific interpretation](#scientific-interpretation)
+- [What the design keeps](#what-the-design-keeps)
 - [Limitations](#limitations)
 - [Security and secrets](#security-and-secrets)
 - [Appendix: LaTeX report](#appendix-latex-report)
@@ -126,6 +127,12 @@ The important design choice is that the vision model is not asked to estimate RM
 | Native sequence | `NLYIQWLKDGGPSSGRPPPS` |
 | Design | `mpnn_8` |
 | Design sequence | `AALAEWEARGGAAAGLPRPT` |
+| Native melting midpoint | 42 °C, pH 7 aqueous buffer (ref. 5) |
+
+> **Residue numbering.** The 2002 TC5b paper numbers residues 21–40, after the parent peptide
+> exendin-4. Subtract 19 to get 1L2Y numbering: Trp25 → Trp6, Asp28 → Asp9, Gly30 → Gly11,
+> Arg35 → Arg16, Pro37/38 → Pro18/19. Anyone checking this repository against that paper needs the
+> offset.
 
 ### Files
 
@@ -197,6 +204,13 @@ The text model explained:
 - A 30% identity design can still satisfy hydrophobic packing and hydrogen-bond constraints.
 - pLDDT is a predictor confidence score, not thermodynamic stability.
 
+The second point holds in general but not at every position in this design; see
+[What the design keeps](#what-the-design-keeps). The recovery figure is also easy to misread:
+ProteinMPNN reports 52.4% average recovery over 402 monomer backbones, but recovery is strongly
+burial-dependent, running "from 90 to 95% in the deep core to 35% on the surface" (ref. 1). A
+20-residue mini-protein is almost all surface, so 30–40% is the range that paper would predict
+here, not an underperformance.
+
 ### What the vision route was *not* asked to do
 
 The vision route was not asked to output a precise RMSD. It described the fold, labels, and visual agreement. The exact number came from the tool route. This separation is intentional and is the main scientific safeguard in the project.
@@ -210,17 +224,55 @@ The vision route was not asked to output a precise RMSD. It described the fold, 
 ```json
 {
   "native": {
-    "pdb": "1L2Y first model",
-    "residues": 20,
-    "ca_contacts_8a": 80
+    "ca_contacts": 70,
+    "contact_definition": "C\u03b1 pairs within 8 \u00c5, |i-j| >= 1 (self-contacts excluded)",
+    "mean_plddt": null,
+    "plddt_note": "Solution-NMR structure: the B-factor column is empty, so no pLDDT is defined.",
+    "hydrophobic_core": {
+      "centre": "Trp6",
+      "residues": [
+        {
+          "residue": "Tyr3",
+          "min_distance_angstrom": 3.21
+        },
+        {
+          "residue": "Leu7",
+          "min_distance_angstrom": 3.62
+        },
+        {
+          "residue": "Pro12",
+          "min_distance_angstrom": 3.54
+        },
+        {
+          "residue": "Arg16",
+          "min_distance_angstrom": 3.69
+        },
+        {
+          "residue": "Pro18",
+          "min_distance_angstrom": 3.8
+        },
+        {
+          "residue": "Pro19",
+          "min_distance_angstrom": 3.65
+        }
+      ]
+    },
+    "salt_bridges": [
+      {
+        "acidic": "Asp9",
+        "basic": "Arg16",
+        "min_distance_angstrom": 3.43
+      }
+    ]
   },
   "design": {
     "name": "mpnn_8",
     "sequence": "AALAEWEARGGAAAGLPRPT",
+    "rmsd_to_native_ca": 0.7342,
+    "rmsd_to_native_backbone": 0.7651,
     "mean_plddt": 0.9155,
-    "rmsd_to_native": 0.734
-  },
-  "hydrophobic_core": ["Trp6", "Leu7", "Pro17", "Pro18", "Pro19"]
+    "salt_bridges": []
+  }
 }
 ```
 
@@ -228,11 +280,24 @@ The vision route was not asked to output a precise RMSD. It described the fold, 
 
 | Metric | Method | Value |
 |---|---|---|
-| Cα RMSD | Kabsch superposition, 20 Cα atoms | `0.734 Å` |
+| Cα RMSD | Kabsch superposition, 20 Cα atoms | `0.7342 Å` |
 | All-backbone RMSD | Kabsch over 80 N/Cα/C/O atoms | `0.7651 Å` |
-| Mean pLDDT | ESMFold B-factor, 0–1 | `0.9155` |
-| Native Cα contacts | Cα–Cα ≤ 8 Å | `80` |
-| Hydrophobic core | visual/sequence annotation | Trp6, Leu7, Pro17–19 |
+| Mean pLDDT (design) | ESMFold B-factor, 0–1 | `0.9155` |
+| Mean pLDDT (native) | — | `null`: 1L2Y is NMR and carries no pLDDT |
+| Native Cα contacts | Cα–Cα ≤ 8 Å, `\|i-j\| >= 1` | `70` |
+| Hydrophobic core | side-chain heavy atoms ≤ 5 Å from the Trp6 indole | Tyr3, Leu7, Pro12, Arg16, Pro18, Pro19 |
+| Salt bridges (native) | carboxyl O to basic N ≤ 4 Å | Asp9–Arg16, 3.43 Å |
+| Salt bridges (design) | same scan | none |
+
+Every value is computed from `inputs/*.pdb` by `scripts/render_structure.py`; none is annotated by
+hand. Two of them replace earlier figures:
+
+- **Contacts were reported as 80.** The contact matrix included its own diagonal, where each
+  residue sits 0 Å from itself, so `sum() // 2` returned `(2*70 + 20) // 2 = 80`. There are 70
+  contacting pairs.
+- **The core was listed as Trp6, Leu7, Pro17–19.** Measured against the Trp6 indole, Pro17 makes
+  no contact, while Tyr3 (3.21 Å), Pro12 (3.54 Å) and Arg16 (3.69 Å) do. This matches the original
+  description of TC5b, where the Tyr ring "complet[es] the Trp cage hydrophobic" core (ref. 5).
 
 The SciForge agent tool call independently returned:
 
@@ -418,11 +483,76 @@ It does **not** support claims about:
 - immunogenicity,
 - or generalization to large proteins.
 
+It also does not establish that `mpnn_8` folds. See
+[What the design keeps](#what-the-design-keeps) for what the geometry says and does not say.
+
 The strongest evidence in the repository is the separation of concerns:
 
 - vision describes appearance,
 - text explains method,
 - tools compute geometry.
+
+---
+
+## What the design keeps
+
+TC5b is not a natural protein. It was derived from exendin-4 by truncation and five point
+mutations, and two of those mutations created the interactions this repository had not been
+measuring (ref. 5):
+
+- **F22Y → Tyr3.** Introduced because Tyr side chains "are more commonly observed to have
+  hydrophobic stacking interactions with both Pro and Trp residues in proteins".
+- **N28D → Asp9.** Introduced "in hopes of creating an hydrogen bonded salt bridge" with Arg35
+  (Arg16 in 1L2Y numbering). The paper's evidence is the Trp6 NHε1 protection factor rising from
+  10^1.10 at pH* 3.63 to 10^1.83 on titration, attributed to "the ionization of Asp 28 and fold
+  stabilization through formation of a salt bridge with Arg 35".
+
+`mpnn_8` replaces all three residues:
+
+| Element | Native 1L2Y | `mpnn_8` | Status |
+|---|---|---|---|
+| Trp6 indole, the buried core | Trp6 | Trp6 | kept |
+| Trp6–Tyr3 aromatic stacking | Tyr3, 3.21 Å from the indole | **Leu3** | aromatic partner lost |
+| Proline cage around the indole | Pro12 (3.54 Å), Pro18 (3.80 Å), Pro19 (3.65 Å) | **Ala12**, **Arg18**, Pro19 | two of three lost |
+| Asp9–Arg16 salt bridge | 3.43 Å | **Arg9**, **Leu16** | lost; charge at position 9 reversed |
+
+The same salt-bridge scan returns one bridge for the native entry and none for the design. The
+packing *positions* survive — residues 3, 7, 12, 16, 18 and 19 are still the Trp6 neighbours — but
+the chemistry at those positions does not.
+
+### What the metrics can and cannot show
+
+0.9155 mean pLDDT and 0.7342 Å Cα RMSD are both read off backbone geometry, while the three
+elements above are side-chain chemistry. The metrics are not measuring the property that the
+redesign changed.
+
+This is a narrower statement than "predictors are overconfident", and the narrower version is the
+defensible one. In a benchmark of 614 experimentally characterised de novo designs from 11 studies,
+43% of which succeeded, **ESMFold mean pLDDT was the best single zero-shot metric** at separating
+success from failure (ROC AUC 0.73 ± 0.04); combining every confidence metric in a logistic
+regression reached only 0.74 ± 0.04, described as "minimal improvement" (ref. 6). So pLDDT is a
+useful screen. Its limits are specific:
+
+- Absolute discrimination is moderate, and all metrics tested fell in a 0.66–0.73 AUC band.
+- pLDDT distributions shift with topology, so "there is no clear 'threshold' ... for experimental
+  success"; the authors note the scores "remain useful ranking metrics within an individual
+  topology" (ref. 6).
+- Soluble, monomeric expression with high predicted confidence is still not proof: the same paper
+  concludes that "soluble, monomeric expression is not sufficient to establish proper folding".
+
+Two scope limits apply when carrying that benchmark over to this case. Its designs are all Rosetta
+designs, so applying it to a ProteinMPNN design is an extrapolation; and it **does not evaluate
+RMSD at all** — the authors could not obtain the original design backbones — so it says nothing
+either way about the 0.7342 Å figure here.
+
+Finally, both tools are being used outside their documented range:
+
+- ProteinMPNN's experimental validation runs from 130 to 1800 residues; there is no data for a
+  20-residue target (ref. 1).
+- ESMFold's training set required chains "of length greater than 20", and its pLDDT calibration
+  evidence comes from natural sequences. Its appendix states that "de-novo designed proteins are
+  filtered out from the pretraining dataset", explicitly "to enable future work evaluating the
+  generalization of language models to de-novo sequences" (ref. 2).
 
 ---
 
@@ -435,6 +565,13 @@ The strongest evidence in the repository is the separation of concerns:
 5. **Public folding API.** ESMFold availability and rate limits are external. The upstream model endpoint returned 429 during this run.
 6. **Single case.** One protein pair, one model route, one seed; no statistical claim.
 7. **No cross-user evaluation.** The interaction was tested in a local single-user SciForge session.
+8. **Backbone metrics do not see side-chain chemistry.** `mpnn_8` scores 0.9155 mean pLDDT and
+   0.7342 Å Cα RMSD while having lost the Trp6–Tyr3 stacking, most of the proline cage and the
+   Asp9–Arg16 salt bridge.
+9. **Both models are used outside their documented range.** 20 residues is below ProteinMPNN's
+   smallest experimentally validated target and at the edge of ESMFold's training-set length cut.
+10. **Sampling is near-deterministic.** The eight designs were drawn from one backbone at
+    sampling temperature 0.1 and one seed; they are not eight independent designs.
 
 ---
 
@@ -471,9 +608,11 @@ The report uses `../images/` for figures and compiles with a minimal TinyTeX tha
 ## References
 
 1. Dauparas, J. et al. **Robust deep learning-based protein sequence design using ProteinMPNN.** *Science* 378, 49–56 (2022). DOI: [10.1126/science.add2187](https://doi.org/10.1126/science.add2187)
-2. Lin, Z. et al. **Evolutionary-scale prediction of atomic-level protein structure with a language model.** *Science* 379, 1123–1130 (2023). DOI: [10.1126/science.deq1000](https://doi.org/10.1126/science.deq1000)
+2. Lin, Z. et al. **Evolutionary-scale prediction of atomic-level protein structure with a language model.** *Science* 379, 1123–1130 (2023). DOI: [10.1126/science.ade2574](https://doi.org/10.1126/science.ade2574)
 3. PDB 1L2Y: https://www.rcsb.org/structure/1L2Y
 4. ProteinMPNN official code: https://github.com/dauparas/ProteinMPNN
+5. Neidigh, J. W., Fesinmeyer, R. M. & Andersen, N. H. **Designing a 20-residue protein.** *Nature Structural Biology* 9, 425–430 (2002). DOI: [10.1038/nsb798](https://doi.org/10.1038/nsb798)
+6. Garcia, M., Dixit, S. M. & Rocklin, G. J. **Evaluating zero-shot prediction of protein design success by AlphaFold, ESMFold, and ProteinMPNN.** *bioRxiv* (2025). DOI: [10.1101/2025.07.29.667290](https://doi.org/10.1101/2025.07.29.667290)
 
 ---
 

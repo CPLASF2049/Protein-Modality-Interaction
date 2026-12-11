@@ -166,13 +166,24 @@ map. The analysis script computes:
     \toprule
     Metric & Method & Value \\
     \midrule
-    C$\alpha$ RMSD & Kabsch, 20 C$\alpha$ atoms & 0.734\,\AA \\
+    C$\alpha$ RMSD & Kabsch, 20 C$\alpha$ atoms & 0.7342\,\AA \\
     All-backbone RMSD & Kabsch, 80 N/C$\alpha$/C/O atoms & 0.7651\,\AA \\
-    Mean pLDDT & ESMFold B-factor, 0--1 & 0.9155 \\
-    Native C$\alpha$ contacts & C$\alpha$--C$\alpha$ $\leq$ 8\,\AA & 80 \\
+    Mean pLDDT (design) & ESMFold B-factor, 0--1 & 0.9155 \\
+    Mean pLDDT (native) & 1L2Y is NMR; no pLDDT & --- \\
+    Native C$\alpha$ contacts & C$\alpha$--C$\alpha$ $\leq$ 8\,\AA, $|i-j| \geq 1$ & 70 \\
+    Hydrophobic core & side chains $\leq$ 5\,\AA{} from Trp6 & Tyr3, Leu7, Pro12, \\
+                     &                                       & Arg16, Pro18, Pro19 \\
+    Salt bridge (native) & carboxyl O to basic N $\leq$ 4\,\AA & Asp9--Arg16, 3.43\,\AA \\
+    Salt bridge (design) & same scan & none \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+All values are computed from the PDB files in \texttt{inputs/} by
+\texttt{scripts/render\_structure.py}. The contact count excludes the matrix
+diagonal: including it adds one self-contact per residue and yields 80 rather
+than 70. The core is measured against the Trp6 indole rather than annotated by
+hand, which adds Tyr3, Pro12 and Arg16 and removes Pro17.
 
 The C$\alpha$ value and the all-backbone value differ because the latter
 includes additional backbone atoms. The SciForge agent tool call returned
