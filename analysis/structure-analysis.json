@@ -7,7 +7,7 @@
     "contact_definition": "C\u03b1 pairs within 8 \u00c5, |i-j| >= 1 (self-contacts excluded)",
     "mean_plddt": null,
     "min_plddt": null,
-    "plddt_note": "Solution-NMR structure: the B-factor column is empty, so no pLDDT is defined.",
+    "plddt_note": "Solution-NMR structure: the B-factor column is empty, so no pLDDT is defined. Not to be confused with the ESMFold prediction for the same sequence, whose pLDDT is reported in analysis/native-control.json.",
     "hydrophobic_core": {
       "centre": "Trp6",
       "cutoff_angstrom": 5.0,

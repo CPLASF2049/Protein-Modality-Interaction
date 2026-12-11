@@ -413,7 +413,7 @@ None of these three cutoffs has a single agreed value, so the claim worth making
 every scan below with:
 
 ```bash
-python scripts/render_structure.py --sensitivity
+python -m scripts.render_structure --sensitivity
 ```
 
 **The core is not an artefact of its cutoff.** The per-residue minimum distances to the Trp6 side
@@ -465,7 +465,37 @@ with SVD and Horn quaternion implementations agreeing to `1e-4`.
 
 A native-sequence control prevents a self-consistency result from being read as design success. Folding the wild-type sequence `NLYIQWLKDGGPSSGRPPPS` with ESMFold and aligning it to 1L2Y gives a Cα RMSD of **0.5115 Å**, closer to the native backbone than the 0.734 Å of `mpnn_8`. The design is therefore a workflow demonstration, not an improvement over the native sequence.
 
+That control also settles what the pLDDT is worth here, which is the part it was not yet used
+for. `scripts/native_control.py` discarded the pLDDT it had already parsed; reading it from the
+committed `inputs/native.esmfold.pdb` gives:
+
+| | native sequence, ESMFold | design `mpnn_8`, ESMFold | difference |
+|---|---|---|---|
+| mean pLDDT | 0.9115 | 0.9155 | +0.0040 |
+| min pLDDT | 0.82 | 0.83 | +0.01 |
+| Cα RMSD to 1L2Y | 0.5115 Å | 0.7342 Å | +0.2227 Å |
+
+**The pLDDT carries no information about design success here.** ESMFold is as confident about the
+native sequence as about the design — a gap of 0.004, far below any threshold anyone would set.
+A design scoring 0.92 therefore demonstrates nothing the native sequence does not demonstrate
+equally. This is the local, self-contained version of what ref. 6 reports across 614 designs, and
+it needs no appeal to that paper: the numbers come from two files in this repository.
+
+What this does **not** show is that the design fails. These two metrics cannot separate the design
+from the native sequence, which is a statement about the metrics, not about the molecule. Whether
+the designed sequence folds into a Trp-cage is a question for experiment — circular dichroism,
+NMR, a thermal melt — and nothing computed here can answer it.
+
+Two different quantities are both describable as "the pLDDT of the native protein", and they are
+not interchangeable:
+
+- **1L2Y**, the NMR experimental structure, has **no** pLDDT. `analysis/structure-analysis.json`
+  reports `null`, with a note.
+- **The native sequence folded by ESMFold** has a mean pLDDT of **0.9115**, now recorded in
+  `analysis/native-control.json`.
+
 ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1` and `mpnn_5` failed with HTTP 504. `mpnn_8` was selected after validation because it had the highest mean pLDDT among the six, not by a pre-registered rule. The repository does not claim that this post-hoc choice is optimal.
+
 
 ---
 
@@ -521,10 +551,19 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+### Fold the native sequence as a control
+
+```bash
+python -m scripts.native_control
+```
+
+`inputs/native.esmfold.pdb` is committed, so this runs offline and only recomputes
+`analysis/native-control.json`; delete the structure to call the ESMFold API again.
+
 ### Render the images
 
 ```bash
-python scripts/render_structure.py
+python -m scripts.render_structure
 ```
 
 Outputs:
@@ -539,7 +578,7 @@ analysis/structure-analysis.json
 To print how each reported set depends on its cutoff, writing nothing:
 
 ```bash
-python scripts/render_structure.py --sensitivity
+python -m scripts.render_structure --sensitivity
 ```
 
 ### Ask the multimodal questions
@@ -548,7 +587,7 @@ Set the router runtime key in the shell only:
 
 ```bash
 export SCIFORGE_MODEL_ROUTER_RUNTIME_API_KEY=...
-python scripts/multimodal_qa.py
+python -m scripts.multimodal_qa
 ```
 
 The script builds data-URI image parts, calls the router, retries 429, and writes:
@@ -564,17 +603,24 @@ Never commit the runtime key.
 
 ## Reproduction
 
-### Input preparation
+### How to run the scripts
 
-The first NMR model and native sequence are already in `inputs/`. To rebuild them:
+`scripts/` is a package — `scripts/__init__.py` exists and `scripts/native_control.py` imports
+`scripts.geometry` — so every script is run as a module from the repository root:
 
 ```bash
-python scripts/prepare_input.py \
-  --source data/1L2Y-first-model.pdb \
-  --case-root .
+python -m scripts.render_structure
 ```
 
-This is optional for the checked-in case.
+Running one by path (`python scripts/native_control.py`) raises
+`ModuleNotFoundError: No module named 'scripts'`, because the interpreter then puts `scripts/` on
+the path rather than the repository root.
+
+### Input preparation
+
+The first NMR model and the native sequence are already in `inputs/`, and no script in this
+repository rebuilds them. An earlier version of this section gave a command for
+`scripts/prepare_input.py` against a `data/` directory; neither exists here.
 
 ### ProteinMPNN
 
