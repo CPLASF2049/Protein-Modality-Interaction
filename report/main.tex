@@ -177,7 +177,7 @@ map. The analysis script computes:
     Mean pLDDT (design) & ESMFold B-factor, 0--1 & 0.9155 \\
     Mean pLDDT (native control) & ESMFold wild-type, 0--1 & 0.9115 \\
     pLDDT (1L2Y) & NMR structure; no predictor score & --- \\
-    Native C$\alpha$ contacts & C$\alpha$--C$\alpha$ $\leq$ 8\,\AA, $|i-j| \geq 1$ & 70 \\
+    Native C$\alpha$ contacts & C$\alpha$--C$\alpha$ $\leq$ 8\,\AA, $i<j$, no sequence-separation cutoff & 70 \\
     Design C$\alpha$ contacts & same convention & 73 \\
     Hydrophobic core & side chains $\leq$ 5\,\AA{} from Trp6 & Tyr3, Leu7, Pro12, \\
                      &                                       & Arg16, Pro18, Pro19 \\
@@ -256,7 +256,9 @@ being mistaken for a quantitative measurement.
   the 0.22\,\AA{} difference is descriptive, not a significance test.
   \item \texttt{mpnn\_8} was selected after validation by highest mean pLDDT;
   the selection was not pre-registered and the pLDDT is also reported, so the
-  choice and the headline metric are not independent.
+  choice and the headline metric are not independent. The selected design has a
+  higher pLDDT but a higher RMSD than the native control, so pLDDT alone is not a
+  sufficient selection criterion.
 \end{enumerate}
 
 \section{Reproducibility}

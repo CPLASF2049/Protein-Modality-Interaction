@@ -227,7 +227,7 @@ The vision route was not asked to output a precise RMSD. It described the fold, 
 {
   "native": {
     "ca_contacts": 70,
-    "contact_definition": "C\u03b1 pairs within 8 \u00c5, |i-j| >= 1 (self-contacts excluded)",
+    "contact_definition": "C\u03b1 pairs within 8 \u00c5, i<j (self-pairs excluded; no sequence-separation cutoff)",
     "mean_plddt": null,
     "plddt_note": "Solution-NMR structure: the B-factor column is empty, so no pLDDT is defined.",
     "hydrophobic_core": {
@@ -286,7 +286,7 @@ The vision route was not asked to output a precise RMSD. It described the fold, 
 | All-backbone RMSD | Kabsch over 80 N/Cα/C/O atoms | `0.7651 Å` |
 | Mean pLDDT (design) | ESMFold B-factor, 0–1 | `0.9155` |
 | Mean pLDDT (native) | — | `null`: 1L2Y is NMR and carries no pLDDT |
-| Native Cα contacts | Cα–Cα ≤ 8 Å, `\|i-j\| >= 1` (a convention, see below) | `70` |
+| Native Cα contacts | Cα–Cα ≤ 8 Å, `i<j`, self-pairs excluded, no sequence-separation cutoff | `70` |
 | Design Cα contacts | same convention, same 8 Å cutoff | `73` |
 | Hydrophobic core | side-chain heavy atoms ≤ 5 Å from the Trp6 side chain | Tyr3, Leu7, Pro12, Arg16, Pro18, Pro19 |
 | Salt bridges (native) | carboxyl O to basic N ≤ 4 Å | Asp9–Arg16, 3.43 Å |
@@ -527,8 +527,7 @@ ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1`
 ├── analysis/
 │   ├── image-summary.json
 │   ├── structure-analysis.json
-│   ├── native-control.json
-│   └── contact-counts.json
+│   └── native-control.json
 ├── reports/
 │   ├── multimodal-qa.json
 │   ├── multimodal-qa.md

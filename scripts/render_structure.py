@@ -626,6 +626,7 @@ def main() -> int:
         raise SystemExit("Backbone atom counts differ; cannot superpose all-backbone")
     backbone_rmsd = kabsch_rmsd(design_backbone, native_backbone)
     contacts = count_contacts(native_ca)
+    design_contacts = count_contacts(design_ca)
     core = hydrophobic_core(native)
     bridges = salt_bridges(native)
 
@@ -638,7 +639,7 @@ def main() -> int:
         "residues": len(native_ca),
         "ca_contacts": contacts,
         "contact_definition": (
-            f"Cα pairs within {CONTACT_CUTOFF:g} Å, |i-j| >= 1 (self-contacts excluded)"
+            f"C-alpha pairs within {CONTACT_CUTOFF:g} A with i<j (self-pairs excluded; no sequence-separation cutoff)"
         ),
         **plddt_summary(native_b),
         "hydrophobic_core": core,
@@ -653,6 +654,10 @@ def main() -> int:
         "rmsd_to_native_backbone": round(backbone_rmsd, 4),
         "rmsd_definition": (
             "Kabsch superposition; ca over 20 Calpha atoms, backbone over 80 N/CA/C/O atoms"
+        ),
+        "ca_contacts": design_contacts,
+        "contact_definition": (
+            f"C-alpha pairs within {CONTACT_CUTOFF:g} A with i<j (self-pairs excluded; no sequence-separation cutoff)"
         ),
         **plddt_summary(design_b),
         "hydrophobic_core": hydrophobic_core(design),

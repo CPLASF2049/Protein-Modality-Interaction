@@ -1,6 +1,0 @@
-﻿{
-  \"definition\": \"C-alpha pairs within 8 Å, |i-j| >= 1; diagonal excluded\",
-  \"native\": 70,
-  \"design\": 73,
-  \"note\": \"The design has 73 contacts under the same convention; contact count is not a quality score and is reported only for comparison.\"
-}
