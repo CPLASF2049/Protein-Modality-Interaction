@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Run multimodal protein-understanding questions through the SciForge Model Router."""
 from __future__ import annotations
 
@@ -60,13 +60,40 @@ def ask(prompt: str, images: list[Path], max_tokens: int = 2000, retries: int = 
     raise RuntimeError("retries exhausted")
 
 
+def write_markdown(transcript: list[dict], path: Path, note: str | None = None) -> None:
+    lines = ["# Multimodal Protein Understanding — Q&A Transcript", ""]
+    if note:
+        lines += [f"> {note}", ""]
+    for index, item in enumerate(transcript, start=1):
+        lines += [
+            f"## Q{index} · {item['modality']}", "",
+            item["prompt"], "",
+            "**Answer**", "",
+            item["answer"], "",
+        ]
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument(
+        "--render-only",
+        action="store_true",
+        help="Re-render the Markdown from the stored transcript without calling the router.",
+    )
+    parser.add_argument(
+        "--note",
+        default="",
+        help="Optional note rendered as a blockquote at the top of the Markdown.",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
     images = root / "images"
     analysis = json.loads((root / "analysis" / "image-summary.json").read_text(encoding="utf-8"))
+    # Exclude the residue the figure centres on, so the question stays answerable
+    # from the image rather than from a label hard-coded here.
+    excluded_label = analysis["structure-overview.png"]["labelled_residues"][0]
 
     questions = [
         {
@@ -80,7 +107,7 @@ def main() -> int:
         {
             "modality": "image + text",
             "prompt": (
-                "Name one labeled residue visible in this image other than Lys8. "
+                f"Name one labeled residue visible in this image other than {excluded_label}. "
                 "Answer with one label only."
             ),
             "images": [images / "structure-overview.png"],
@@ -104,24 +131,27 @@ def main() -> int:
         },
     ]
 
-    transcript = []
-    for item in questions:
-        print(f"[{item['modality']}] asking...")
-        try:
-            answer = ask(item["prompt"], item["images"])
-        except Exception as exc:
-            answer = f"[error] {exc}"
-        transcript.append({**item, "images": [str(x) for x in item["images"]], "answer": answer})
-        print(answer[:400])
+    reports = root / "reports"
+    reports.mkdir(exist_ok=True)
+    transcript_path = reports / "multimodal-qa.json"
 
-    (root / "reports").mkdir(exist_ok=True)
-    (root / "reports" / "multimodal-qa.json").write_text(
-        json.dumps(transcript, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    lines = ["# Multimodal Protein Understanding 鈥?Q&A Transcript", ""]
-    for index, item in enumerate(transcript, start=1):
-        lines += [f"## Q{index} 路 {item['modality']}", "", item["prompt"], "", "**Answer**", "", item["answer"], ""]
-    (root / "reports" / "multimodal-qa.md").write_text("\n".join(lines), encoding="utf-8")
+    if args.render_only:
+        transcript = json.loads(transcript_path.read_text(encoding="utf-8"))
+    else:
+        transcript = []
+        for item in questions:
+            print(f"[{item['modality']}] asking...")
+            try:
+                answer = ask(item["prompt"], item["images"])
+            except Exception as exc:
+                answer = f"[error] {exc}"
+            transcript.append({**item, "images": [str(x) for x in item["images"]], "answer": answer})
+            print(answer[:400])
+        transcript_path.write_text(
+            json.dumps(transcript, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+
+    write_markdown(transcript, reports / "multimodal-qa.md", note=args.note or None)
     return 0
 
 

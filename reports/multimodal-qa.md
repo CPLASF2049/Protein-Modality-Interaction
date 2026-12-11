@@ -1,6 +1,8 @@
-# Multimodal Protein Understanding 鈥?Q&A Transcript
+# Multimodal Protein Understanding — Q&A Transcript
 
-## Q1 路 image + text
+> Recorded before the structure analysis and the figures were corrected: Q4 quotes the superseded analysis JSON (native_contacts 80, self-contacts included; hydrophobic core missing Tyr3 and Pro12), and the figure then labelled Lys8 and Ser20 instead of the computed core residues. The answers below are the model's original, unedited output; rerun scripts/multimodal_qa.py to refresh them against the corrected inputs.
+
+## Q1 · image + text
 
 In one sentence, what does this protein structure image show? Mention the fold, the color coding, and one labeled residue.
 
@@ -8,7 +10,7 @@ In one sentence, what does this protein structure image show? Mention the fold, 
 
 This image shows the Cα trace of the Trp-cage TC5b miniprotein (1L2Y, first model) in its compact Trp-cage fold, colored by residue index from N-terminus (dark purple) to C-terminus (yellow), with labeled residues such as Trp6.
 
-## Q2 路 image + text
+## Q2 · image + text
 
 Name one labeled residue visible in this image other than Lys8. Answer with one label only.
 
@@ -16,7 +18,7 @@ Name one labeled residue visible in this image other than Lys8. Answer with one 
 
 Ser20
 
-## Q3 路 image + text
+## Q3 · image + text
 
 The grey line is native 1L2Y and the blue line is a ProteinMPNN design. Does the blue line follow the grey line? Answer yes or no only.
 
@@ -24,7 +26,7 @@ The grey line is native 1L2Y and the blue line is a ProteinMPNN design. Does the
 
 Yes
 
-## Q4 路 tool result + text
+## Q4 · tool result + text
 
 A structure-analysis tool returned the JSON below. In 2 sentences, state the best design, its RMSD, and one thing this result does NOT prove.
 
