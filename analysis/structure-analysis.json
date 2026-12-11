@@ -1,14 +1,91 @@
-﻿{
+{
   "native": {
-    "pdb": "1L2Y first model",
+    "file": "1L2Y-first-model.pdb",
+    "sequence": "NLYIQWLKDGGPSSGRPPPS",
     "residues": 20,
-    "ca_contacts_8a": 80
+    "ca_contacts": 70,
+    "contact_definition": "C\u03b1 pairs within 8 \u00c5, |i-j| >= 1 (self-contacts excluded)",
+    "mean_plddt": null,
+    "min_plddt": null,
+    "plddt_note": "Solution-NMR structure: the B-factor column is empty, so no pLDDT is defined.",
+    "hydrophobic_core": {
+      "centre": "Trp6",
+      "cutoff_angstrom": 5.0,
+      "definition": "side-chain heavy atoms within the cutoff of the centre side chain",
+      "residues": [
+        {
+          "residue": "Tyr3",
+          "min_distance_angstrom": 3.21
+        },
+        {
+          "residue": "Leu7",
+          "min_distance_angstrom": 3.62
+        },
+        {
+          "residue": "Pro12",
+          "min_distance_angstrom": 3.54
+        },
+        {
+          "residue": "Arg16",
+          "min_distance_angstrom": 3.69
+        },
+        {
+          "residue": "Pro18",
+          "min_distance_angstrom": 3.8
+        },
+        {
+          "residue": "Pro19",
+          "min_distance_angstrom": 3.65
+        }
+      ]
+    },
+    "salt_bridges": [
+      {
+        "acidic": "Asp9",
+        "basic": "Arg16",
+        "min_distance_angstrom": 3.43
+      }
+    ]
   },
   "design": {
     "name": "mpnn_8",
+    "file": "mpnn_8.pdb",
     "sequence": "AALAEWEARGGAAAGLPRPT",
+    "rmsd_to_native": 0.734,
     "mean_plddt": 0.9155,
-    "rmsd_to_native": 0.734
-  },
-  "hydrophobic_core": ["Trp6", "Leu7", "Pro17", "Pro18", "Pro19"]
+    "min_plddt": 0.83,
+    "plddt_note": null,
+    "hydrophobic_core": {
+      "centre": "Trp6",
+      "cutoff_angstrom": 5.0,
+      "definition": "side-chain heavy atoms within the cutoff of the centre side chain",
+      "residues": [
+        {
+          "residue": "Leu3",
+          "min_distance_angstrom": 3.85
+        },
+        {
+          "residue": "Glu7",
+          "min_distance_angstrom": 3.87
+        },
+        {
+          "residue": "Ala12",
+          "min_distance_angstrom": 3.79
+        },
+        {
+          "residue": "Leu16",
+          "min_distance_angstrom": 3.37
+        },
+        {
+          "residue": "Arg18",
+          "min_distance_angstrom": 4.38
+        },
+        {
+          "residue": "Pro19",
+          "min_distance_angstrom": 3.52
+        }
+      ]
+    },
+    "salt_bridges": []
+  }
 }

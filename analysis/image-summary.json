@@ -1,21 +1,21 @@
 {
-  "overview": {
-    "residues": 20,
-    "mean_plddt": 0.0,
-    "min_plddt": 0.0,
-    "hydrophobic_core": [
+  "structure-overview.png": {
+    "subject": "1L2Y first model",
+    "labelled_residues": [
       "Trp6",
+      "Tyr3",
       "Leu7",
-      "Pro17",
+      "Pro12",
+      "Arg16",
       "Pro18",
       "Pro19"
-    ]
+    ],
+    "colour_coding": "residue index, N-terminus to C-terminus"
   },
-  "comparison": {
-    "design": "mpnn_8.pdb",
+  "design-comparison.png": {
+    "left": "native 1L2Y and mpnn_8 C\u03b1 overlay",
+    "right": "native C\u03b1 contact map, 8 \u00c5 cutoff",
     "rmsd_to_native": 0.734,
-    "design_mean_plddt": 0.9155000000000001,
-    "native_mean_plddt": 0.0,
-    "native_contacts": 80
+    "native_contacts": 70
   }
 }
