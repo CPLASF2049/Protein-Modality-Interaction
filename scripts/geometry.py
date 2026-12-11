@@ -27,22 +27,37 @@ def parse_ca(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
     return np.asarray(coords, dtype=float), np.asarray(plddt, dtype=float)
 
 
+def kabsch_align(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, float]:
+    """Superpose ``a`` on ``b`` and return the moved copy together with its RMSD.
+
+    Both arrays must have shape (N, 3). The fit is invariant to translation and
+    rotation; callers that draw an overlay use the returned coordinates so the
+    picture shows the same superposition the RMSD describes.
+    """
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    if a.shape != b.shape or a.ndim != 2 or a.shape[1] != 3:
+        raise ValueError("kabsch_align expects two arrays with shape (N, 3)")
+    a_centred = a - a.mean(axis=0)
+    b_centred = b - b.mean(axis=0)
+    u, _, vt = np.linalg.svd(a_centred.T @ b_centred)
+    d = np.sign(np.linalg.det(u @ vt))
+    rotation = u @ np.diag([1.0, 1.0, d]) @ vt
+    aligned = a_centred @ rotation + b.mean(axis=0)
+    rmsd = float(np.sqrt(((aligned - b) ** 2).sum(axis=1).mean()))
+    return aligned, rmsd
+
+
 def kabsch_rmsd(a: np.ndarray, b: np.ndarray) -> float:
     """Root-mean-square deviation after optimal rigid superposition.
 
     Both arrays must have shape (N, 3). The function is invariant to
     translation and rotation and is symmetric for equal-length arrays.
     """
-    a = np.asarray(a, dtype=float)
-    b = np.asarray(b, dtype=float)
-    if a.shape != b.shape or a.ndim != 2 or a.shape[1] != 3:
-        raise ValueError("kabsch_rmsd expects two arrays with shape (N, 3)")
-    a = a - a.mean(axis=0)
-    b = b - b.mean(axis=0)
-    u, _, vt = np.linalg.svd(a.T @ b)
-    d = np.sign(np.linalg.det(u @ vt))
-    rotation = u @ np.diag([1.0, 1.0, d]) @ vt
-    return float(np.sqrt(((a @ rotation - b) ** 2).sum(axis=1).mean()))
+    try:
+        return kabsch_align(a, b)[1]
+    except ValueError as error:
+        raise ValueError("kabsch_rmsd expects two arrays with shape (N, 3)") from error
 
 
 def all_backbone_rmsd(a: np.ndarray, b: np.ndarray) -> float:

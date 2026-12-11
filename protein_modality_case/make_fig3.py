@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Build Fig. 3: router architecture and the protein case, 482 pt wide."""
+"""Build Fig. 3: router architecture, one local session, and the structural controls.
+
+Panel c draws the three superposed C-alpha traces and the design-minus-native
+distance map at their true point size instead of embedding a bitmap, so the
+labels stay legible at 482 pt. Panel d carries the tool-anchored numbers.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,8 +13,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from PIL import Image
+
+from structure_panels import (CONTROL, DESIGN, NATIVE, draw_distance_diff,
+                              draw_overlay, load_case)
 
 HERE = Path(__file__).resolve().parent
 FIG = HERE / "figures"
@@ -25,7 +34,7 @@ TOOL_BG = "#E8F1E8"
 OUT_BG = "#F4F1EA"
 BORDER = "#8A94A6"
 
-if any(f.name.lower() == "arial.ttf" for f in font_manager.fontManager.ttflist):
+if any(f.name == "Arial" for f in font_manager.fontManager.ttflist):
     plt.rcParams["font.family"] = "Arial"
 else:
     plt.rcParams["font.family"] = "DejaVu Sans"
@@ -55,54 +64,51 @@ def arrow(ax, start, end, color=MUTED, width=0.7, style="-|>", rad=0.0):
     ))
 
 
+def heading(ax, letter, title):
+    ax.text(0.0, 1.0, letter, fontsize=8.2, weight="bold", va="top", ha="left",
+            transform=ax.transAxes)
+    ax.text(0.045, 1.0, title, fontsize=7.0, weight="bold", va="top", ha="left",
+            transform=ax.transAxes)
+
+
 def panel_a(ax):
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
-    ax.text(0.0, 0.98, "a", fontsize=8.2, weight="bold", va="top")
-    ax.text(0.045, 0.98, "One router, three scientific routes", fontsize=7.0, weight="bold", va="top")
+    heading(ax, "a", "One router, three scientific routes")
 
-    # Inputs
-    ax.text(0.02, 0.86, "Heterogeneous inputs", fontsize=5.9, color=MUTED, weight="bold")
-    input_labels = [
-        ("Text & protocols", 0.76),
-        ("Figures & rendered views", 0.55),
-        ("Structured data & coordinates", 0.30),
-    ]
-    for label, y in input_labels:
-        box(ax, 0.02, y, 0.20, 0.13, label, INPUT, 5.9)
-        arrow(ax, (0.225, y + 0.065), (0.285, y + 0.065))
+    ax.text(0.02, 0.80, "Heterogeneous inputs", fontsize=5.8, color=MUTED, weight="bold")
+    for label, y in (("Text & protocols", 0.60),
+                     ("Figures & rendered views", 0.38),
+                     ("Structured data & coordinates", 0.16)):
+        box(ax, 0.02, y, 0.20, 0.16, label, INPUT, 5.8)
+        arrow(ax, (0.225, y + 0.08), (0.283, y + 0.08))
 
-    # Router
-    box(ax, 0.285, 0.14, 0.43, 0.72, "", "#FFFFFF", pad=0.004)
-    ax.text(0.50, 0.815, "SciForge Model Router\n& Tool Dispatch", ha="center", va="center",
+    box(ax, 0.285, 0.02, 0.43, 0.88, "", "#FFFFFF", pad=0.004)
+    ax.text(0.50, 0.845, "SciForge Model Router\n& Tool Dispatch", ha="center", va="center",
             fontsize=6.6, weight="bold", linespacing=1.25)
-    box(ax, 0.305, 0.61, 0.39, 0.13, "Text Route\nscientific context + evidence boundaries", TEXT_BG, 5.8)
-    box(ax, 0.305, 0.405, 0.39, 0.15,
-        "Vision Route\nvisionMode: native; translator fallback for text-only models",
-        VISION_BG, 5.8)
-    box(ax, 0.305, 0.20, 0.39, 0.14,
-        "Deterministic Tool Route\nlocal geometry, rendering, sequence tools",
-        TOOL_BG, 5.8)
+    box(ax, 0.305, 0.60, 0.39, 0.17, "Text Route\nscientific context + evidence boundaries",
+        TEXT_BG, 5.7)
+    box(ax, 0.305, 0.385, 0.39, 0.19,
+        "Vision Route\nvisionMode: native; translator fallback for text-only models", VISION_BG, 5.7)
+    box(ax, 0.305, 0.17, 0.39, 0.19,
+        "Deterministic Tool Route\nlocal geometry, rendering, sequence tools", TOOL_BG, 5.7)
 
-    # Guardrail
-    ax.text(0.50, 0.165, "Guardrail: qualitative seeing  ≠  quantitative measurement",
-            ha="center", va="center", fontsize=5.7, color=ACCENT, weight="bold")
-    ax.text(0.50, 0.145, "vision never estimates exact values from pixels",
-            ha="center", va="center", fontsize=5.2, color=ACCENT)
+    ax.text(0.50, 0.125, "Guardrail: qualitative seeing  \u2260  quantitative measurement",
+            ha="center", va="center", fontsize=5.5, color=ACCENT, weight="bold")
+    ax.text(0.50, 0.07, "vision never estimates exact values from pixels",
+            ha="center", va="center", fontsize=5.0, color=ACCENT)
 
-    # Outputs
-    box(ax, 0.76, 0.38, 0.22, 0.38,
+    box(ax, 0.76, 0.16, 0.22, 0.60,
         "Fused answer\nin one session\n\nvisual description\n+ exact values\n+ evidence boundaries",
-        OUT_BG, 5.7)
-    for y in (0.675, 0.48, 0.27):
-        arrow(ax, (0.715, y), (0.755, 0.57), rad=0.0 if y == 0.48 else 0.08)
-    ax.text(0.87, 0.30, "traceable record", ha="center", va="center", fontsize=5.4, color=MUTED)
-    ax.text(0.87, 0.79, "same local session", ha="center", va="center", fontsize=5.4, color=MUTED)
+        OUT_BG, 5.5)
+    for y in (0.655, 0.50, 0.26):
+        arrow(ax, (0.715, y), (0.755, 0.46), rad=0.0 if y == 0.50 else 0.08)
+    ax.text(0.87, 0.80, "same local session", ha="center", va="center", fontsize=5.2, color=MUTED)
+    ax.text(0.87, 0.11, "traceable record", ha="center", va="center", fontsize=5.2, color=MUTED)
 
 
 def image_ax(ax, image_path, bounds, title=None):
     inset = ax.inset_axes(bounds)
-    img = Image.open(image_path)
-    inset.imshow(img)
+    inset.imshow(Image.open(image_path))
     inset.set_xticks([]); inset.set_yticks([])
     for spine in inset.spines.values():
         spine.set_linewidth(0.4); spine.set_color(BORDER)
@@ -112,62 +118,101 @@ def image_ax(ax, image_path, bounds, title=None):
 
 def panel_b(ax):
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
-    ax.text(0.0, 0.98, "b", fontsize=8.2, weight="bold", va="top")
-    ax.text(0.045, 0.98, "Visual interaction in one local session", fontsize=7.0, weight="bold", va="top")
-    image_ax(ax, FIG / "structure-overview.png", [0.02, 0.28, 0.43, 0.62])
-    ax.text(0.02, 0.24, "1L2Y Cα trace, N→C color, labeled residues", fontsize=5.3, color=MUTED)
+    heading(ax, "b", "Visual interaction in one local session")
+    image_ax(ax, FIG / "structure-overview.png", [0.02, 0.30, 0.43, 0.58])
+    ax.text(0.02, 0.24, "1L2Y C\u03b1 trace, N\u2192C color, labeled residues",
+            fontsize=5.2, color=MUTED)
 
-    box(ax, 0.49, 0.00, 0.50, 0.90, "", "#FBFCFE", pad=0.004)
-    ax.text(0.50, 0.865, "local SciForge session", fontsize=5.8, weight="bold")
+    box(ax, 0.49, 0.02, 0.50, 0.86, "", "#FBFCFE", pad=0.004)
+    ax.text(0.50, 0.825, "local SciForge session", fontsize=5.7, weight="bold")
     steps = [
         ("1  Upload", "structure-overview.png"),
-        ("2  Describe", "Trp-cage fold + N→C color"),
-        ("3  Follow-up", "“other than Lys8” → Pro12"),
+        ("2  Describe", "Trp-cage fold + N\u2192C color"),
+        ("3  Follow-up", "\u201cother than Lys8\u201d \u2192 Pro12"),
         ("4  Tool", "Kabsch RMSD in same thread"),
     ]
     for i, (head, body) in enumerate(steps):
-        y = 0.70 - i * 0.165
-        ax.text(0.505, y, head, fontsize=5.5, weight="bold")
-        ax.text(0.505, y - 0.055, body, fontsize=5.3, color=MUTED)
+        y = 0.665 - i * 0.165
+        ax.text(0.505, y, head, fontsize=5.4, weight="bold")
+        ax.text(0.505, y - 0.055, body, fontsize=5.2, color=MUTED)
         if i < 3:
             arrow(ax, (0.735, y - 0.075), (0.735, y - 0.145), color="#9AA3B2", width=0.5)
 
 
-def panel_c(ax):
+def panel_c(ax, case):
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
-    ax.text(0.0, 0.98, "c", fontsize=8.2, weight="bold", va="top")
-    ax.text(0.045, 0.98, "Native vs design, verified by local tools", fontsize=7.0, weight="bold", va="top")
-    image_ax(ax, FIG / "design-comparison.png", [0.02, 0.22, 0.56, 0.68])
-    ax.text(0.02, 0.18, "grey: native 1L2Y   |   blue: mpnn_8   |   right: native Cα contacts",
-            fontsize=4.9, color=MUTED)
+    heading(ax, "c", "Native vs design, measured by local tools")
 
-    box(ax, 0.60, 0.10, 0.39, 0.78, "", "#FBFCFE", pad=0.004)
-    ax.text(0.615, 0.835, "tool-anchored metrics", fontsize=5.7, weight="bold")
-    rows = [
-        ("Cα RMSD", "0.73 Å (0.734 Å)"),
-        ("All-backbone", "0.7651 Å"),
-        ("Mean pLDDT", "0.9155"),
-        ("Native contacts", "70 (8 Å, |i-j|≥1)"),
+    overlay = ax.inset_axes([0.00, 0.26, 0.44, 0.62], projection="3d")
+    draw_overlay(overlay, case, legend=False, zoom=2.15, line_width=1.5)
+
+    diff = ax.inset_axes([0.52, 0.26, 0.30, 0.62])
+    image = draw_distance_diff(diff, case, tick_step=5, label_font=4.0,
+                               limit=1.8, colorbar=False)
+    bar_ax = ax.inset_axes([0.855, 0.34, 0.018, 0.46])
+    bar = plt.colorbar(image, cax=bar_ax, ticks=[-1.8, 0.0, 1.8])
+    bar.ax.set_yticklabels(["\u22121.8", "0", "+1.8"], fontsize=4.0)
+    bar.ax.tick_params(length=0, pad=1.5)
+    bar.outline.set_linewidth(0.4)
+    bar.set_label("\u0394 C\u03b1\u2013C\u03b1 (\u00c5)", fontsize=4.2, labelpad=1.5)
+
+    handles = [
+        Line2D([], [], color=NATIVE, lw=1.5, label="1L2Y"),
+        Line2D([], [], color=CONTROL, lw=1.5,
+               label=f"ESMFold native ({case.rmsd_control:.2f} \u00c5)"),
+        Line2D([], [], color=DESIGN, lw=1.5, label=f"mpnn_8 ({case.rmsd_design:.2f} \u00c5)"),
     ]
-    rows.append(("Native control", "0.5115 Å / 0.9115"))
-    for i, (label, value) in enumerate(rows):
-        y = 0.72 - i * 0.125
-        ax.text(0.615, y, label, fontsize=5.3, color=MUTED)
-        ax.text(0.945, y, value, fontsize=5.8, weight="bold", ha="right")
-    ax.text(0.615, 0.145, "SVD / Horn agree to 1e-4", fontsize=5.0, color=MUTED)
-    ax.text(0.615, 0.075, "Computational comparison only;\ndoes not establish experimental stability.",
-            fontsize=5.1, color=ACCENT, weight="bold", linespacing=1.15)
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(-0.01, 0.085), ncol=3,
+              fontsize=4.6, frameon=False, handlelength=1.1, columnspacing=1.1,
+              handletextpad=0.35, borderpad=0.0)
+
+    native_total, design_total, added, lost = case.counts
+    ax.text(0.0, 0.035,
+            f"8 \u00c5 C\u03b1 contacts: {native_total} native, {design_total} design "
+            f"({added} added, {lost} lost)",
+            fontsize=4.6, color=MUTED)
 
 
-def main():
+def panel_d(ax, rows):
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
+    box(ax, 0.0, 0.02, 1.0, 0.96, "", "#FBFCFE", pad=0.002)
+    positions = [0.10, 0.30, 0.50, 0.70, 0.90]
+    for x in (0.20, 0.40, 0.60, 0.80):
+        ax.plot([x, x], [0.12, 0.86], color="#D5DBE3", lw=0.4, zorder=1)
+    for x, (label, value) in zip(positions, rows):
+        ax.text(x, 0.66, label, ha="center", va="center", fontsize=4.5, color=MUTED)
+        ax.text(x, 0.40, value, ha="center", va="center", fontsize=6.4, weight="bold")
+    ax.text(0.02, 0.055,
+            "Computational comparison only: pLDDT is predictor confidence, "
+            "not thermodynamic stability.",
+            fontsize=4.6, color=ACCENT, weight="bold", va="bottom")
+
+
+def main() -> int:
+    case = load_case(HERE.parent)
     width_pt = 482.0
-    fig = plt.figure(figsize=(width_pt / 72.0, 6.15))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1.15, 1.0], hspace=0.10, wspace=0.05)
+    fig = plt.figure(figsize=(width_pt / 72.0, 6.55))
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.06, 1.0, 0.34], width_ratios=[0.46, 0.54],
+                          hspace=0.12, wspace=0.06)
     ax_a = fig.add_subplot(gs[0, :])
     ax_b = fig.add_subplot(gs[1, 0])
     ax_c = fig.add_subplot(gs[1, 1])
-    panel_a(ax_a); panel_b(ax_b); panel_c(ax_c)
-    fig.subplots_adjust(left=0.008, right=0.992, top=0.985, bottom=0.015)
+    ax_d = fig.add_subplot(gs[2, :])
+
+    panel_a(ax_a)
+    panel_b(ax_b)
+    panel_c(ax_c, case)
+    panel_d(ax_d, [
+        ("C\u03b1 RMSD", f"{case.rmsd_design:.4f} \u00c5"),
+        ("All-backbone RMSD", f"{case.rmsd_backbone:.4f} \u00c5"),
+        ("Mean pLDDT", f"{case.mean_plddt_design:.4f}"),
+        ("C\u03b1 contacts, 8 \u00c5 (native / design)",
+         f"{case.counts[0]} / {case.counts[1]}"),
+        ("Native control: RMSD \u00b7 pLDDT",
+         f"{case.rmsd_control:.4f} \u00c5 \u00b7 {case.mean_plddt_control:.4f}"),
+    ])
+
+    fig.subplots_adjust(left=0.008, right=0.992, top=0.985, bottom=0.012)
 
     for ext in ("pdf", "svg", "png"):
         kwargs = {"dpi": 300} if ext == "png" else {}
@@ -175,7 +220,8 @@ def main():
                     facecolor="white", **kwargs)
     plt.close(fig)
     print(FIG / "fig3_scientific_modalities.pdf")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

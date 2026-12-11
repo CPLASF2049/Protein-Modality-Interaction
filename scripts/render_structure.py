@@ -16,7 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from scripts.geometry import kabsch_rmsd
+from scripts.geometry import kabsch_align, kabsch_rmsd
 
 BACKBONE_ATOMS = {"N", "CA", "C", "O", "OXT"}
 
@@ -565,13 +565,18 @@ def render_comparison(
 ) -> None:
     native_ca, _, _ = ca_trace(native)
     design_ca, _, _ = ca_trace(design)
+    # The two files are written in arbitrary frames; plot the superposition the
+    # RMSD refers to, not the raw coordinates.
+    design_ca, fitted_rmsd = kabsch_align(design_ca, native_ca)
+    if abs(fitted_rmsd - rmsd) > 1e-6:
+        raise SystemExit("superposed C-alpha RMSD disagrees with the reported value")
     fig = plt.figure(figsize=(13, 6), dpi=200)
     ax = fig.add_subplot(121, projection="3d")
     ax.plot(native_ca[:, 0], native_ca[:, 1], native_ca[:, 2],
             color="#94a3b8", linewidth=2.2, label="1L2Y native")
     ax.plot(design_ca[:, 0], design_ca[:, 1], design_ca[:, 2],
-            color="#0ea5e9", linewidth=2.2, label="mpnn_8 design")
-    ax.set_title(f"Backbone overlay — RMSD {rmsd:.2f} Å", fontsize=11)
+            color="#0ea5e9", linewidth=2.2, label="mpnn_8 design, superposed")
+    ax.set_title(f"C\u03b1 overlay after Kabsch fit \u2014 RMSD {rmsd:.2f} \u00c5", fontsize=11)
     ax.set_xlabel("x (Å)"); ax.set_ylabel("y (Å)"); ax.set_zlabel("z (Å)")
     ax.view_init(elev=18, azim=35)
     ax.legend(loc="upper left", fontsize=8)

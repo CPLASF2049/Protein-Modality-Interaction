@@ -499,6 +499,21 @@ not interchangeable:
 
 ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1` and `mpnn_5` failed with HTTP 504. `mpnn_8` was selected after validation because it had the highest mean pLDDT among the six, not by a pre-registered rule. The repository does not claim that this post-hoc choice is optimal.
 
+### Structural controls
+
+Two figures in the paper package make these comparisons visual. Fig. G2a superposes the 1L2Y Cα
+trace, the native-sequence prediction and the design on the 20 Cα atoms. Both ESMFold files are
+stored in arbitrary frames, so plotting them raw would show traces about 10 Å apart while the
+printed number says 0.73 Å; the panels therefore superpose first. Fig. G2b plots the
+design-minus-native Cα–Cα distance, with the cells that cross the 8 Å cutoff outlined: the design
+gains three contacts (3–20, 6–16, 11–15) and loses none, which is why the count moves from 70 to 73.
+
+Fig. G3 puts all six folded designs in the pLDDT–RMSD plane. `mpnn_8` has the highest mean pLDDT
+and the second-lowest RMSD; `mpnn_2` is closest to 1L2Y at 0.58 Å with a pLDDT of 0.906, and the
+native-sequence control is closer than any design. The selection rule and the accuracy metric
+therefore point at different structures, which is the same conclusion the single native control
+reaches with one extra fold.
+
 
 ---
 
@@ -520,11 +535,15 @@ ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1`
 │   ├── mpnn_8.pdb
 │   ├── native.esmfold.pdb
 │   ├── native.fasta
-│   └── paper-excerpt.md
+│   ├── paper-excerpt.md
+│   └── designs/
+│       ├── mpnn_2.pdb
+│       └── mpnn_3.pdb
 ├── images/
 │   ├── structure-overview.png
 │   └── design-comparison.png
 ├── analysis/
+│   ├── designs.csv
 │   ├── image-summary.json
 │   ├── structure-analysis.json
 │   └── native-control.json
@@ -541,7 +560,8 @@ ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1`
 │   ├── render_structure.py
 │   └── multimodal_qa.py
 ├── tests/
-│   └── test_geometry.py
+│   ├── test_geometry.py
+│   └── test_structure_panels.py
 ├── report/
 │   ├── main.tex
 │   ├── main.pdf
@@ -552,10 +572,15 @@ ProteinMPNN generated eight sequences. Six returned ESMFold structures; `mpnn_1`
     ├── preview.tex
     ├── preview.pdf
     ├── README.md
+    ├── make_fig3.py
+    ├── make_fig_b1.py
+    ├── make_design_panel.py
+    ├── make_plddt_rmsd.py
+    ├── structure_panels.py
     └── figures/
 ```
 
-`report/` is the standalone report; `protein_modality_case/` is the paper fragment package (Results 2.2 + Appendix B). They share the same corrected numbers. The `figures/` copy in `protein_modality_case/` is intentional so Overleaf can compile the package without the rest of the repository.
+`report/` is the standalone report; `protein_modality_case/` is the paper fragment package (Results 2.2 + Appendix G). They share the same corrected numbers. The `figures/` copy in `protein_modality_case/` is intentional so Overleaf can compile the package without the rest of the repository.
 
 ---
 
