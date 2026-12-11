@@ -11,7 +11,7 @@
     "hydrophobic_core": {
       "centre": "Trp6",
       "cutoff_angstrom": 5.0,
-      "definition": "side-chain heavy atoms within the cutoff of the centre side chain",
+      "definition": "side-chain heavy atoms (CB and the aromatic ring) within the cutoff of the centre side chain",
       "residues": [
         {
           "residue": "Tyr3",
@@ -60,7 +60,7 @@
     "hydrophobic_core": {
       "centre": "Trp6",
       "cutoff_angstrom": 5.0,
-      "definition": "side-chain heavy atoms within the cutoff of the centre side chain",
+      "definition": "side-chain heavy atoms (CB and the aromatic ring) within the cutoff of the centre side chain",
       "residues": [
         {
           "residue": "Leu3",

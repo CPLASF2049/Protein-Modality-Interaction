@@ -26,6 +26,10 @@ BASIC_NITROGENS = {
     "HIS": {"ND1", "NE2"},
 }
 
+# The nine ring atoms of a Trp indole, used to show that including or
+# excluding CB does not change which residues the core scan reports.
+INDOLE_RING = {"CG", "CD1", "CD2", "NE1", "CE2", "CE3", "CZ2", "CZ3", "CH2"}
+
 SALT_BRIDGE_CUTOFF = 4.0
 CORE_CUTOFF = 5.0
 CONTACT_CUTOFF = 8.0
@@ -149,27 +153,44 @@ def largest_aromatic_residue(atoms: list[Atom]) -> int:
     return max(candidates, key=lambda resid: (candidates[resid], -resid))
 
 
+def core_distances(atoms: list[Atom], ring_only: bool = False) -> tuple[int, dict[int, float]]:
+    """Minimum side-chain heavy-atom distance from every residue to the centre.
+
+    Cutoff-independent, so a caller can apply any threshold to the same numbers.
+    `ring_only` restricts the centre to the aromatic ring, dropping CB.
+    """
+    centre = largest_aromatic_residue(atoms)
+    centre_atoms = [
+        a.xyz for a in atoms
+        if a.resid == centre and a.is_heavy
+        and (a.name in INDOLE_RING if ring_only else a.is_sidechain)
+    ]
+    if not centre_atoms:
+        raise SystemExit(f"No centre atoms for residue {centre}")
+    distances: dict[int, float] = {}
+    for atom in atoms:
+        if atom.resid == centre or not atom.is_sidechain or not atom.is_heavy:
+            continue
+        distance = min(float(np.linalg.norm(atom.xyz - c)) for c in centre_atoms)
+        distances[atom.resid] = min(distances.get(atom.resid, 1e9), distance)
+    return centre, distances
+
+
 def hydrophobic_core(atoms: list[Atom], cutoff: float = CORE_CUTOFF) -> dict:
     """Residues packing against the central aromatic side chain.
 
     Measured between side-chain heavy atoms, so the result is comparable
     between an NMR entry that carries hydrogens and a prediction that does not.
     """
-    centre = largest_aromatic_residue(atoms)
-    centre_atoms = [
-        a.xyz for a in atoms if a.resid == centre and a.is_sidechain and a.is_heavy
-    ]
-    neighbours: dict[int, float] = {}
-    for atom in atoms:
-        if atom.resid == centre or not atom.is_sidechain or not atom.is_heavy:
-            continue
-        distance = min(float(np.linalg.norm(atom.xyz - c)) for c in centre_atoms)
-        if distance <= cutoff:
-            neighbours[atom.resid] = min(neighbours.get(atom.resid, 1e9), distance)
+    centre, distances = core_distances(atoms)
+    neighbours = {r: d for r, d in distances.items() if d <= cutoff}
     return {
         "centre": label(atoms, centre),
         "cutoff_angstrom": cutoff,
-        "definition": "side-chain heavy atoms within the cutoff of the centre side chain",
+        "definition": (
+            "side-chain heavy atoms (CB and the aromatic ring) within the cutoff "
+            "of the centre side chain"
+        ),
         "residues": [
             {"residue": label(atoms, resid), "min_distance_angstrom": round(neighbours[resid], 2)}
             for resid in sorted(neighbours)
@@ -212,6 +233,90 @@ def sequence(atoms: list[Atom]) -> str:
     for atom in atoms:
         seen.setdefault(atom.resid, three_to_one[atom.resname])
     return "".join(seen[resid] for resid in sorted(seen))
+
+
+def frange(start: float, stop: float, step: float) -> list[float]:
+    values, current = [], start
+    while current <= stop + 1e-9:
+        values.append(round(current, 4))
+        current += step
+    return values
+
+
+def sensitivity_report(native: list[Atom], design: list[Atom]) -> str:
+    """Show how each reported set depends on its distance cutoff.
+
+    None of the three cutoffs has a single agreed value in the literature, so
+    the defensible claim is not that 5 A or 4 A or 8 A is correct but that the
+    conclusions hold over a wide range around them. Printed, never written to
+    analysis/, because it is a diagnostic rather than a result.
+    """
+    lines: list[str] = []
+
+    lines.append("CENTRE ATOM SETS")
+    for name, atoms in (("native", native), ("design", design)):
+        centre = largest_aromatic_residue(atoms)
+        for ring_only in (False, True):
+            names = [
+                a.name for a in atoms
+                if a.resid == centre and a.is_heavy
+                and (a.name in INDOLE_RING if ring_only else a.is_sidechain)
+            ]
+            tag = "ring only" if ring_only else "CB + ring"
+            lines.append(f"  {name:7s} {tag:9s} n={len(names):2d}  {' '.join(names)}")
+
+    lines.append("")
+    lines.append("1. CORE PACKING -- minimum distance per residue, cutoff-independent")
+    for name, atoms in (("native", native), ("design", design)):
+        for ring_only in (False, True):
+            _, distances = core_distances(atoms, ring_only)
+            ordered = sorted(distances.items(), key=lambda kv: kv[1])[:9]
+            tag = "ring only" if ring_only else "CB + ring"
+            body = "  ".join(f"{label(atoms, r)}:{d:.2f}" for r, d in ordered)
+            lines.append(f"  {name:7s} {tag:9s} {body}")
+
+    lines.append("")
+    lines.append("1b. CORE MEMBERSHIP vs CUTOFF")
+    for name, atoms in (("native", native), ("design", design)):
+        for ring_only in (False, True):
+            _, distances = core_distances(atoms, ring_only)
+            tag = "ring only" if ring_only else "CB + ring"
+            lines.append(f"  --- {name}, centre = {tag} ---")
+            previous = None
+            for cutoff in frange(3.5, 7.0, 0.25):
+                members = [label(atoms, r) for r, d in sorted(distances.items()) if d <= cutoff]
+                mark = "" if members == previous else "   <-- changed"
+                lines.append(f"    {cutoff:4.2f} A  n={len(members):2d}  {', '.join(members)}{mark}")
+                previous = members
+
+    lines.append("")
+    lines.append("2. SALT BRIDGES vs CUTOFF")
+    for name, atoms in (("native", native), ("design", design)):
+        lines.append(f"  --- {name} ---")
+        previous = None
+        for cutoff in frange(3.0, 6.0, 0.25):
+            found = salt_bridges(atoms, cutoff)
+            text = "; ".join(
+                f"{b['acidic']}-{b['basic']} {b['min_distance_angstrom']}" for b in found
+            ) or "(none)"
+            mark = "" if found == previous else "   <-- changed"
+            lines.append(f"    {cutoff:4.2f} A  n={len(found)}  {text}{mark}")
+            previous = found
+
+    lines.append("")
+    lines.append("3. CA-CA CONTACT COUNTS vs CUTOFF AND SEQUENCE SEPARATION (native)")
+    coords, _, _ = ca_trace(native)
+    lines.append(f"  {len(coords)} residues; the diagonal adds {len(coords) // 2} pairs when halved")
+    lines.append("  cutoff | incl.diag | |i-j|>=1 | >=2 | >=3 | >=4")
+    for cutoff in frange(6.0, 10.0, 0.5):
+        distances = np.linalg.norm(coords[:, None, :] - coords[None, :, :], axis=-1)
+        with_diagonal = int((distances <= cutoff).sum() // 2)
+        counts = [count_contacts(coords, cutoff=cutoff, min_separation=s) for s in (1, 2, 3, 4)]
+        lines.append(
+            f"   {cutoff:4.1f}  |   {with_diagonal:5d}   |   {counts[0]:5d}  |"
+            f" {counts[1]:3d} | {counts[2]:3d} | {counts[3]:3d}"
+        )
+    return "\n".join(lines)
 
 
 def render_overview(atoms: list[Atom], core: dict, output: Path) -> None:
@@ -280,6 +385,11 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--native", default="1L2Y-first-model.pdb")
     parser.add_argument("--design", default="mpnn_8.pdb")
+    parser.add_argument(
+        "--sensitivity",
+        action="store_true",
+        help="Print how each reported set varies with its cutoff, and write nothing.",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
     images = root / "images"; images.mkdir(exist_ok=True)
@@ -289,6 +399,10 @@ def main() -> int:
     design_path = root / "inputs" / args.design
     native = parse_atoms(native_path)
     design = parse_atoms(design_path)
+
+    if args.sensitivity:
+        print(sensitivity_report(native, design))
+        return 0
 
     native_ca, native_b, _ = ca_trace(native)
     design_ca, design_b, _ = ca_trace(design)
