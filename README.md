@@ -284,7 +284,7 @@ The vision route was not asked to output a precise RMSD. It described the fold, 
 | All-backbone RMSD | Kabsch over 80 N/Cα/C/O atoms | `0.7651 Å` |
 | Mean pLDDT (design) | ESMFold B-factor, 0–1 | `0.9155` |
 | Mean pLDDT (native) | — | `null`: 1L2Y is NMR and carries no pLDDT |
-| Native Cα contacts | Cα–Cα ≤ 8 Å, `\|i-j\| >= 1` | `70` |
+| Native Cα contacts | Cα–Cα ≤ 8 Å, `\|i-j\| >= 1` (a convention, see below) | `70` |
 | Hydrophobic core | side-chain heavy atoms ≤ 5 Å from the Trp6 side chain | Tyr3, Leu7, Pro12, Arg16, Pro18, Pro19 |
 | Salt bridges (native) | carboxyl O to basic N ≤ 4 Å | Asp9–Arg16, 3.43 Å |
 | Salt bridges (design) | same scan | none |
@@ -300,15 +300,107 @@ hand. Two of them replace earlier figures:
   original description of TC5b, where the Tyr ring "complet[es] the Trp cage hydrophobic" core
   (ref. 5).
 
-Two definitions need stating precisely, because each could be read more than one way:
+### Where each cutoff comes from
+
+Of the three distance cutoffs used here, only one follows a published convention, and this
+repository's contact map does not use that convention. Saying so plainly is more useful than
+implying a standard that does not exist.
+
+**Salt bridges, 4 Å — published, but as three different criteria.** Donald, Kulp & DeGrado
+describe all three in one place, which is why they are cited here; this repository does not use
+their own implementation:
+
+> "Acidic (Asp and Glu) and isosteric polar (Asn and Gln) residues were defined as interacting
+> with a basic residue if any atoms are within 4 Å of the basic residue side chain nitrogens.
+> Barlow and Thornton used a cutoff of 4 Å between N-O atom pairs as a definition of salt bridge
+> formation... Kumar and Nussinov have also used a more restrictive cutoff of 4 Å between
+> functional group centroids... we preferred the definition of Barlow and Thornton."
+> — ref. 7, Materials and Methods
+
+At 4 Å the three differ in what they measure, from strictest to widest:
+
+| Criterion | Measures | Asp9–Arg16 in 1L2Y |
+|---|---|---|
+| Kumar & Nussinov (ref. 8) | charged-group centroids, **and** an N–O pair | **4.77 Å — fails** (N–O passes at 3.43 Å) |
+| This repository | carboxyl O to basic N | 3.43 Å — meets |
+| Donald et al. (ref. 7) | **any** atom of the acidic residue to basic N | 3.28 Å — meets |
+
+This repository uses the middle one, which is the criterion Donald et al. **attribute to** Barlow
+and Thornton, not the wider one they apply themselves. Saying so matters: re-running under their
+any-atom rule finds the same pairs here, but in general it finds more, and a reader comparing
+against the paper's own numbers should know which rule produced these.
+
+**Asp9–Arg16 fails the strictest criterion**, and this is exactly the case Donald et al. describe
+when they note that the centroid rule "remove[s] almost all 'backside' Arg salt bridges". The
+carboxyl reaches the guanidinium edge-on: the closest O–N pair is 3.43 Å while the group centroids
+are 4.77 Å apart. Under Kumar and Nussinov's definition this interaction would be classed as an
+N–O bridge rather than a salt bridge. `--sensitivity` prints all three side by side.
+
+None of this changes what the design lost: `mpnn_8` has no pair at 4 Å under **any** of the three,
+and none below 5.33 Å under even the widest.
+
+At 4.5 Å the native entry also returns **Asp9–Lys8 at 4.32 Å**, which the 4 Å cutoff excludes. It
+is named here so that anyone re-running the scan at a looser cutoff knows why their list is
+longer. It does not bear on the design, which returns no bridge at any cutoff below 6 Å.
+
+**Cα contacts, 8 Å — a declared convention, not the CASP standard.** CASP counts contacts between
+Cβ atoms, uses a strict inequality, and ignores close neighbours:
+
+> "A pair of residues is defined to be in contact when the distance between their Cβ atoms (Cα in
+> case of GLY) is less than 8.0 Å... The contacts with a separation of less than 6 residues are
+> not considered as they typically correspond to contacts within secondary structure elements."
+> — ref. 9, Methods
+
+ProteinMPNN's own Fig. 2 caption likewise reads "Cb-Cb < 8 Å" (ref. 1, figure caption). This
+repository reports a **Cα** map instead, which is a common and self-consistent choice — the figure
+is labelled as such — but it is a convention rather than a standard, and no single cutoff is
+agreed: Duarte et al. collect several mutually inconsistent "optimal" values and note that "the
+definition of interaction varies but it is usually based on some cut-off distance between the
+atoms of the two residues" (ref. 10). The Cα numbers are kept, and `--sensitivity` also prints the
+counts under the CASP convention so the two can be compared directly. Under that convention 1L2Y
+gives 67 contacts at 8 Å rather than 70, with Gly10, Gly11 and Gly15 falling back to Cα.
+
+CASP's range bands do **not** transfer to this system: Trp-cage is 20 residues, so the long-range
+band (separation ≥ 24) is empty and even the short-range band (≥ 6) holds only 10 pairs at 8 Å.
+The bands are reported by `--sensitivity` for completeness, not used for any claim here.
+
+No "first" paper for the 8 Å figure is cited, because the CASP assessment itself only describes
+the parameters "as accepted in previous CASPs" and the earlier sources could not be read.
+
+**Side-chain packing, 5 Å — no published criterion.** Nothing read here defines residue contact as
+side-chain heavy atoms within 5 Å; it is this project's own convention, and ref. 10's observation
+that "the definition of interaction varies" applies to it too. In place of a citation it is
+supported by the sensitivity scan below, which is the stronger argument anyway: the conclusion
+holds across the whole range in which the cutoff could reasonably be set.
+
+**One packing claim does have a published criterion.** McGaughey, Gagné & Rappé keep an aromatic
+pair for orientation analysis when `R_clo < 4.5 Å` and/or `R_cen < 7.5 Å`, where R_cen is the centroid
+separation and, "in Trp, only the five atoms in the five-membered portion of the indole ring"
+determine the centroid (ref. 11). The 7.5 Å figure is energetic: "for both parallel-stacked and
+T-shaped structures the binding energy drops below the Boltzman temperature factor (0.592
+kcal/mol at 300 K) at roughly 7.5 Å."
+
+For Tyr3–Trp6 in 1L2Y the script reports **R_cen = 5.90 Å** and **R_clo = 3.49 Å**, so the pair
+meets the geometric criterion on either half. Note what the criterion is for: ref. 11 selects
+pairs this way because they "contain information about the pair orientation preferences of
+aromatic side chains", so meeting it is evidence of an aromatic interaction, not a declaration
+that one exists. R_clo depends on which Trp atoms are taken as the
+ring: over the whole indole it is 3.49 Å, over the five-membered portion alone 4.76 Å, which
+would fail the R_clo half on its own. The paper fixes that atom set for the centroid but not for
+R_clo, so both values are reported and the conclusion rests on R_cen, which is unambiguous. No
+angular criterion is applied: ref. 11 reports continuous angular distributions rather than a
+cut-off.
+
+In `mpnn_8` the pair cannot exist at all — Trp6 is the only aromatic residue left, Tyr3 having
+become Leu3.
+
+Two further definitions need stating precisely, because each could be read more than one way:
 
 - **The core centre** is the ten side-chain heavy atoms of Trp6 — `CB CG CD1 CD2 NE1 CE2 CE3 CZ2
   CZ3 CH2`, that is CB plus the indole ring. Restricting it to the nine ring atoms changes no
   membership at any cutoff up to 5.50 Å.
-- **The salt-bridge scan** uses 4 Å. At 4.5 Å the native entry also returns **Asp9–Lys8 at
-  4.32 Å**, which the 4 Å cutoff excludes. It is named here so that anyone re-running the scan at
-  a looser cutoff knows why their list is longer. It does not bear on the design, which returns no
-  bridge at any cutoff below 6 Å.
+- **The aromatic ring sets** follow ref. 11: six phenyl carbons for Tyr, and the five-membered
+  portion `CG CD1 NE1 CE2 CD2` for the Trp centroid.
 
 ### How much the cutoffs matter
 
@@ -685,6 +777,18 @@ The report uses `../images/` for figures and compiles with a minimal TinyTeX tha
 4. ProteinMPNN official code: https://github.com/dauparas/ProteinMPNN
 5. Neidigh, J. W., Fesinmeyer, R. M. & Andersen, N. H. **Designing a 20-residue protein.** *Nature Structural Biology* 9, 425–430 (2002). DOI: [10.1038/nsb798](https://doi.org/10.1038/nsb798)
 6. Garcia, M., Dixit, S. M. & Rocklin, G. J. **Evaluating zero-shot prediction of protein design success by AlphaFold, ESMFold, and ProteinMPNN.** *bioRxiv* (2025). DOI: [10.1101/2025.07.29.667290](https://doi.org/10.1101/2025.07.29.667290)
+7. Donald, J. E., Kulp, D. W. & DeGrado, W. F. **Salt bridges: geometrically specific, designable interactions.** *Proteins* 79, 898–915 (2011). DOI: [10.1002/prot.22927](https://doi.org/10.1002/prot.22927) (PMC3069487)
+8. Kumar, S. & Nussinov, R. **Close-range electrostatic interactions in proteins.** *Biophysical Journal* 83, 1595–1612 (2002). DOI: [10.1016/S0006-3495(02)73929-5](https://doi.org/10.1016/S0006-3495(02)73929-5) (PMC1302257)
+9. Monastyrskyy, B., D'Andrea, D., Fidelis, K., Tramontano, A. & Kryshtafovych, A. **Evaluation of residue-residue contact prediction in CASP10.** *Proteins* 82 (Suppl 2), 138–153 (2014). DOI: [10.1002/prot.24340](https://doi.org/10.1002/prot.24340) (PMC3823628)
+10. Duarte, J. M., Sathyapriya, R., Stehr, H., Filippis, I. & Lappe, M. **Optimal contact definition for reconstruction of contact maps.** *BMC Bioinformatics* 11, 283 (2010). DOI: [10.1186/1471-2105-11-283](https://doi.org/10.1186/1471-2105-11-283)
+11. McGaughey, G. B., Gagné, M. & Rappé, A. K. **π-Stacking interactions: alive and well in proteins.** *Journal of Biological Chemistry* 273, 15458–15463 (1998). DOI: [10.1074/jbc.273.25.15458](https://doi.org/10.1074/jbc.273.25.15458)
+
+Barlow & Thornton (1983), Burley & Petsko (1985) and Göbel et al. (1994) are commonly cited for
+these cutoffs but are not cited here: no readable full text was available. For Barlow & Thornton
+there is a further reason — the secondary sources do not agree on what it measured, variously
+reporting N–O atom pairs, heavy atoms of the ionizable groups, and side-chain N–O, while its own
+abstract says only "between charged groups". A heavy-atom rule and an N–O rule are different
+criteria, so citing it second-hand would mean citing an unsettled one.
 
 ---
 
