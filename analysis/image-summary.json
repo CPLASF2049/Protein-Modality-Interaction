@@ -15,7 +15,7 @@
   "design-comparison.png": {
     "left": "native 1L2Y and mpnn_8 C\u03b1 overlay",
     "right": "native C\u03b1 contact map, 8 \u00c5 cutoff",
-    "rmsd_to_native": 0.734,
+    "rmsd_to_native_ca": 0.7342,
     "native_contacts": 70
   }
 }

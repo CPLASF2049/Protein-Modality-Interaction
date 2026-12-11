@@ -111,6 +111,14 @@ def kabsch_rmsd(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.sqrt(((a @ rotation - b) ** 2).sum(axis=1).mean()))
 
 
+def backbone_coords(atoms: list[Atom]) -> np.ndarray:
+    """N, CA, C, O of every residue, ordered by residue then by atom."""
+    order = ["N", "CA", "C", "O"]
+    by_key = {(a.resid, a.name): a.xyz for a in atoms if a.name in order}
+    keys = sorted(by_key, key=lambda k: (k[0], order.index(k[1])))
+    return np.asarray([by_key[k] for k in keys])
+
+
 def contact_map(
     coords: np.ndarray, cutoff: float = CONTACT_CUTOFF, min_separation: int = 1
 ) -> np.ndarray:
@@ -290,6 +298,11 @@ def main() -> int:
         )
 
     rmsd = kabsch_rmsd(design_ca, native_ca)
+    native_backbone = backbone_coords(native)
+    design_backbone = backbone_coords(design)
+    if native_backbone.shape != design_backbone.shape:
+        raise SystemExit("Backbone atom counts differ; cannot superpose all-backbone")
+    backbone_rmsd = kabsch_rmsd(design_backbone, native_backbone)
     contacts = count_contacts(native_ca)
     core = hydrophobic_core(native)
     bridges = salt_bridges(native)
@@ -313,7 +326,11 @@ def main() -> int:
         "name": design_path.stem,
         "file": design_path.name,
         "sequence": sequence(design),
-        "rmsd_to_native": round(rmsd, 3),
+        "rmsd_to_native_ca": round(rmsd, 4),
+        "rmsd_to_native_backbone": round(backbone_rmsd, 4),
+        "rmsd_definition": (
+            "Kabsch superposition; ca over 20 Calpha atoms, backbone over 80 N/CA/C/O atoms"
+        ),
         **plddt_summary(design_b),
         "hydrophobic_core": hydrophobic_core(design),
         "salt_bridges": salt_bridges(design),
@@ -334,7 +351,7 @@ def main() -> int:
         "design-comparison.png": {
             "left": "native 1L2Y and mpnn_8 Cα overlay",
             "right": f"native Cα contact map, {CONTACT_CUTOFF:g} Å cutoff",
-            "rmsd_to_native": round(rmsd, 3),
+            "rmsd_to_native_ca": round(rmsd, 4),
             "native_contacts": contacts,
         },
     }
