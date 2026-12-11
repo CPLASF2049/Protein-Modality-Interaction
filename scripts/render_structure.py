@@ -315,13 +315,16 @@ def salt_bridges(
 
     By default the acidic side is the carboxyl oxygens only, which is the
     convention Donald et al. attribute to Barlow and Thornton. Setting
-    `acidic_any_atom` widens it to every atom of the acidic residue, which is
-    the criterion Donald et al. apply themselves; the two are not equivalent.
+    `acidic_any_atom` widens it to every side-chain atom of the acidic residue,
+    which is the criterion Donald et al. apply themselves; the two are not
+    equivalent. Backbone atoms stay out of the wider set as well: a backbone
+    carbonyl within 4 A of a Lys NZ is a hydrogen bond, not a salt bridge, and
+    counting it would manufacture pairs that carry no side-chain charge.
     """
     acidic: dict[int, list[Atom]] = {}
     basic: dict[int, list[Atom]] = {}
     for atom in atoms:
-        if acidic_any_atom and atom.resname in ACIDIC_OXYGENS:
+        if acidic_any_atom and atom.resname in ACIDIC_OXYGENS and atom.is_sidechain:
             acidic.setdefault(atom.resid, []).append(atom)
         elif not acidic_any_atom and atom.name in ACIDIC_OXYGENS.get(atom.resname, ()):
             acidic.setdefault(atom.resid, []).append(atom)
@@ -427,7 +430,7 @@ def sensitivity_report(native: list[Atom], design: list[Atom]) -> str:
             previous = found
 
     lines.append("")
-    lines.append("2b. SALT BRIDGES UNDER THE WIDER ACIDIC SET (any atom of Asp/Glu)")
+    lines.append("2b. SALT BRIDGES UNDER THE WIDER ACIDIC SET (any SIDE-CHAIN atom of Asp/Glu)")
     for name, atoms in (("native", native), ("design", design)):
         lines.append(f"  --- {name} ---")
         previous = None

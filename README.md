@@ -323,7 +323,7 @@ At 4 Å the three differ in what they measure, from strictest to widest:
 |---|---|---|
 | Kumar & Nussinov (ref. 8) | charged-group centroids, **and** an N–O pair | **4.77 Å — fails** (N–O passes at 3.43 Å) |
 | This repository | carboxyl O to basic N | 3.43 Å — meets |
-| Donald et al. (ref. 7) | **any** atom of the acidic residue to basic N | 3.28 Å — meets |
+| Donald et al. (ref. 7) | **any side-chain** atom of the acidic residue to basic N | 3.28 Å — meets |
 
 This repository uses the middle one, which is the criterion Donald et al. **attribute to** Barlow
 and Thornton, not the wider one they apply themselves. Saying so matters: re-running under their
@@ -336,8 +336,12 @@ carboxyl reaches the guanidinium edge-on: the closest O–N pair is 3.43 Å whil
 are 4.77 Å apart. Under Kumar and Nussinov's definition this interaction would be classed as an
 N–O bridge rather than a salt bridge. `--sensitivity` prints all three side by side.
 
+The widest rule is restricted to side-chain atoms. A backbone carbonyl within 4 Å of a Lys NZ is
+a hydrogen bond, not a salt bridge, and counting it would invent pairs that carry no side-chain
+charge.
+
 None of this changes what the design lost: `mpnn_8` has no pair at 4 Å under **any** of the three,
-and none below 5.33 Å under even the widest.
+and none below 5.91 Å under even the widest.
 
 At 4.5 Å the native entry also returns **Asp9–Lys8 at 4.32 Å**, which the 4 Å cutoff excludes. It
 is named here so that anyone re-running the scan at a looser cutoff knows why their list is
