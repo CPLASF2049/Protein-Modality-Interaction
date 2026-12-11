@@ -782,10 +782,13 @@ The report uses `../images/` for figures and compiles with a minimal TinyTeX tha
 5. Neidigh, J. W., Fesinmeyer, R. M. & Andersen, N. H. **Designing a 20-residue protein.** *Nature Structural Biology* 9, 425–430 (2002). DOI: [10.1038/nsb798](https://doi.org/10.1038/nsb798)
 6. Garcia, M., Dixit, S. M. & Rocklin, G. J. **Evaluating zero-shot prediction of protein design success by AlphaFold, ESMFold, and ProteinMPNN.** *bioRxiv* (2025). DOI: [10.1101/2025.07.29.667290](https://doi.org/10.1101/2025.07.29.667290)
 7. Donald, J. E., Kulp, D. W. & DeGrado, W. F. **Salt bridges: geometrically specific, designable interactions.** *Proteins* 79, 898–915 (2011). DOI: [10.1002/prot.22927](https://doi.org/10.1002/prot.22927) (PMC3069487)
-8. Kumar, S. & Nussinov, R. **Close-range electrostatic interactions in proteins.** *Biophysical Journal* 83, 1595–1612 (2002). DOI: [10.1016/S0006-3495(02)73929-5](https://doi.org/10.1016/S0006-3495(02)73929-5) (PMC1302257)
+8. Kumar, S. & Nussinov, R. **Relationship between ion pair geometries and electrostatic strengths in proteins.** *Biophysical Journal* 83, 1595–1612 (2002). DOI: [10.1016/S0006-3495(02)73929-5](https://doi.org/10.1016/S0006-3495(02)73929-5) (PMC1302257)
 9. Monastyrskyy, B., D'Andrea, D., Fidelis, K., Tramontano, A. & Kryshtafovych, A. **Evaluation of residue-residue contact prediction in CASP10.** *Proteins* 82 (Suppl 2), 138–153 (2014). DOI: [10.1002/prot.24340](https://doi.org/10.1002/prot.24340) (PMC3823628)
 10. Duarte, J. M., Sathyapriya, R., Stehr, H., Filippis, I. & Lappe, M. **Optimal contact definition for reconstruction of contact maps.** *BMC Bioinformatics* 11, 283 (2010). DOI: [10.1186/1471-2105-11-283](https://doi.org/10.1186/1471-2105-11-283)
-11. McGaughey, G. B., Gagné, M. & Rappé, A. K. **π-Stacking interactions: alive and well in proteins.** *Journal of Biological Chemistry* 273, 15458–15463 (1998). DOI: [10.1074/jbc.273.25.15458](https://doi.org/10.1074/jbc.273.25.15458)
+11. McGaughey, G. B., Gagné, M. & Rappé, A. K. **π-Stacking interactions. Alive and well in proteins.** *Journal of Biological Chemistry* 273, 15458–15463 (1998). DOI: [10.1074/jbc.273.25.15458](https://doi.org/10.1074/jbc.273.25.15458) (PMID 9624131)
+
+Every entry above was checked against the Crossref record for its DOI. Ref. 11's Crossref record
+carries only the main title, so its subtitle was taken from the PubMed record instead.
 
 Barlow & Thornton (1983), Burley & Petsko (1985) and Göbel et al. (1994) are commonly cited for
 these cutoffs but are not cited here: no readable full text was available. For Barlow & Thornton
