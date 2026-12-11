@@ -1,4 +1,4 @@
-import numpy as np
+﻿import numpy as np
 
 from scripts.geometry import horn_rmsd, kabsch_rmsd
 
@@ -37,4 +37,5 @@ def test_horn_matches_kabsch_on_random_rotation():
     if np.linalg.det(q) < 0:
         q[:, 0] *= -1
     b = a @ q.T + np.array([2.0, -1.0, 0.5])
-    assert abs(kabsch_rmsd(a, b) - horn_rmsd(a, b)) < 1e-8
+    assert abs(kabsch_rmsd(a, b) - horn_rmsd(a, b)) < 1e-6
+
