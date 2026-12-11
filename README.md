@@ -443,7 +443,7 @@ The strongest evidence in the repository is the separation of concerns:
 
 ## Appendix: LaTeX report
 
-A self-contained LaTeX report is provided at [`report/main.tex`](report/main.tex). It covers:
+A self-contained LaTeX report is provided at [`report/main.tex`](report/main.tex), with the compiled PDF at [`report/main.pdf`](report/main.pdf). It covers:
 
 - motivation and architecture,
 - data and methods,
@@ -458,7 +458,7 @@ pdflatex main.tex
 pdflatex main.tex
 ```
 
-The report uses `../images/` for figures. If your TeX installation is minimal, install `graphicx`, `booktabs`, `geometry`, `hyperref`, `amsmath`, and `caption`.
+The report uses `../images/` for figures and compiles with a minimal TinyTeX that has `lmodern`, `geometry`, `graphicx`, `booktabs`, `array`, `amsmath`, `amssymb`, and `verbatim`. The checked-in PDF was produced with the TinyTeX installation on this machine.
 
 ---
 

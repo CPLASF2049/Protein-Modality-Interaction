@@ -1,34 +1,22 @@
-\documentclass[11pt]{article}
+﻿\documentclass[11pt]{article}
 
 \usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
 \usepackage[a4paper,margin=1in]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{amsmath}
 \usepackage{amssymb}
-\usepackage{caption}
-\usepackage{float}
-\usepackage{xcolor}
-\usepackage{hyperref}
-\usepackage{microtype}
-\usepackage{enumitem}
 \usepackage{verbatim}
 
 \graphicspath{{../images/}}
-\hypersetup{
-  colorlinks=true,
-  linkcolor=blue!50!black,
-  urlcolor=blue!50!black,
-  citecolor=blue!50!black
-}
 
 \title{Protein Modality Understanding and Interaction\\
 \large A Local SciForge Case Study with Text, Structure, and Vision Routes}
 \author{SciForge Protein Modality Case}
 \date{December 2026}
 
+\usepackage{lmodern}
 \begin{document}
 
 \maketitle
@@ -70,7 +58,7 @@ with reproducible artifacts rather than a new model or a new benchmark.
 
 The router exposes three routes:
 
-\begin{description}[leftmargin=1.2em]
+\begin{description}
   \item[Text route] explains methods, interprets tool output, and states
   evidence limits.
   \item[Vision route] describes rendered protein images and visual
@@ -83,7 +71,7 @@ Figure~\ref{fig:overview} shows the input structure. The vision route is not
 asked to estimate RMSD from pixels; exact geometry is always computed from
 coordinates.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=0.72\textwidth]{structure-overview.png}
   \caption{C$\alpha$ trace of the first NMR model of Trp-cage TC5b (PDB 1L2Y),
@@ -94,7 +82,7 @@ coordinates.
 
 \section{Data}
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Protein pair used in the case.}
   \label{tab:data}
@@ -149,7 +137,7 @@ The renderer parses C$\alpha$ atoms and the B-factor column, writes a 3D
 C$\alpha$ trace, and produces a native-versus-design overlay plus a contact
 map. The analysis script computes:
 
-\begin{itemize}[leftmargin=1.2em]
+\begin{itemize}
   \item Kabsch RMSD over C$\alpha$ atoms;
   \item all-backbone RMSD over N, C$\alpha$, C, O;
   \item mean and minimum pLDDT (0--1 scale);
@@ -160,7 +148,7 @@ map. The analysis script computes:
 
 \subsection{Visual comparison}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=0.95\textwidth]{design-comparison.png}
   \caption{Left: native 1L2Y backbone (grey) and the ProteinMPNN design
@@ -170,7 +158,7 @@ map. The analysis script computes:
 
 \subsection{Quantitative results}
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Structure and confidence metrics.}
   \label{tab:metrics}
@@ -194,7 +182,7 @@ $10^{-4}$.
 
 \subsection{Multimodal Q\&A}
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Questions and answers from the local SciForge session.}
   \label{tab:qa}
@@ -220,7 +208,7 @@ pLDDT is a model-confidence score, not a thermodynamic measurement.
 The main lesson is architectural rather than biological. A multimodal protein
 agent should not treat all inputs as interchangeable text. In this case:
 
-\begin{itemize}[leftmargin=1.2em]
+\begin{itemize}
   \item the vision route answers ``what does the fold look like?'';
   \item the tool route answers ``how close is it?'' and ``how confident is
   the predictor?'';
@@ -233,7 +221,7 @@ being mistaken for a quantitative measurement.
 
 \section{Limitations}
 
-\begin{enumerate}[leftmargin=1.2em]
+\begin{enumerate}
   \item The protein is 20 residues; results do not generalize to large
   proteins.
   \item No wet-lab experiments, binding assays, or stability measurements were
@@ -278,11 +266,11 @@ doi:10.1126/science.deq1000.
 
 \bibitem{pdb1l2y}
 RCSB Protein Data Bank, entry 1L2Y.
-\url{https://www.rcsb.org/structure/1L2Y}.
+\texttt{https://www.rcsb.org/structure/1L2Y}.
 
 \bibitem{proteinmpnncode}
 ProteinMPNN official implementation.
-\url{https://github.com/dauparas/ProteinMPNN}.
+\texttt{https://github.com/dauparas/ProteinMPNN}.
 \end{thebibliography}
 
 \end{document}

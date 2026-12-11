@@ -16,7 +16,7 @@ The second pass resolves the table of contents and references.
 If your TeX installation is minimal, install:
 
 ```text
-graphicx booktabs geometry hyperref amsmath caption float xcolor microtype enumitem
+lmodern geometry graphicx booktabs array amsmath amssymb verbatim
 ```
 
 ## Figures
@@ -36,4 +36,4 @@ Keep the `report/` directory next to `images/` when compiling.
 main.pdf
 ```
 
-The PDF is not committed by default. Generate it locally or in CI.
+The compiled PDF is committed as `main.pdf`.
