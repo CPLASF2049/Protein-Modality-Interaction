@@ -185,6 +185,7 @@ The script retries HTTP 429 and records every answer in `reports/multimodal-qa.{
 ## What was actually verified
 
 - The vision route accepted a protein structure image and produced correct descriptions.
+- The local SciForge session accepted an attached image, answered the follow-up `Pro12`, and executed a local tool call returning `0.7651 Å` all-backbone RMSD (`0.73 Å` Cα). Full record: [`reports/sciForge-local-session.md`](reports/sciForge-local-session.md).
 - The text route explained inverse folding and pLDDT limits.
 - The tool route computed Kabsch RMSD, mean pLDDT, Cα contacts, and a structure overlay.
 - The router returned intermittent HTTP 429; the script retries and preserves successful answers.
