@@ -48,3 +48,30 @@ def kabsch_rmsd(a: np.ndarray, b: np.ndarray) -> float:
 def all_backbone_rmsd(a: np.ndarray, b: np.ndarray) -> float:
     """Alias for Kabsch RMSD over an arbitrary set of matching atoms."""
     return kabsch_rmsd(a, b)
+
+
+def horn_rmsd(a: np.ndarray, b: np.ndarray) -> float:
+    """Independent quaternion (Horn) implementation of the same RMSD.
+
+    Used only for cross-checking ``kabsch_rmsd``; both must agree on the
+    same atom set.
+    """
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    if a.shape != b.shape or a.ndim != 2 or a.shape[1] != 3:
+        raise ValueError("horn_rmsd expects two arrays with shape (N, 3)")
+    a = a - a.mean(axis=0)
+    b = b - b.mean(axis=0)
+    covariance = a.T @ b
+    sxx, sxy, sxz = covariance[0]
+    syx, syy, syz = covariance[1]
+    szx, szy, szz = covariance[2]
+    k = np.array([
+        [sxx + syy + szz, syz - szy, szx - sxz, sxy - syx],
+        [syz - szy, sxx - syy - szz, sxy + syx, szx + sxz],
+        [szx - sxz, sxy + syx, -sxx + syy - szz, syz + szy],
+        [sxy - syx, szx + sxz, syz + szy, -sxx - syy + szz],
+    ], dtype=float)
+    largest = float(np.linalg.eigvalsh(k)[-1])
+    numerator = float((a * a).sum() + (b * b).sum() - 2.0 * largest)
+    return float(np.sqrt(max(numerator, 0.0) / len(a)))

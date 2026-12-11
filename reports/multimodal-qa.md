@@ -1,6 +1,6 @@
 # Multimodal Protein Understanding — Q&A Transcript
 
-> Recorded before the structure analysis and the figures were corrected: Q4 quotes the superseded analysis JSON (native_contacts 80, self-contacts included; hydrophobic core missing Tyr3 and Pro12), and the figure then labelled Lys8 and Ser20 instead of the computed core residues. The answers below are the model's original, unedited output; rerun scripts/multimodal_qa.py to refresh them against the corrected inputs.
+> Historical transcript: answers were produced before the structure-analysis corrections; the JSON now carries relative paths and explicit attempt/failure fields. See reports/qa-run.log.
 
 ## Q1 · image + text
 

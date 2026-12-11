@@ -1,6 +1,6 @@
 import numpy as np
 
-from scripts.geometry import kabsch_rmsd
+from scripts.geometry import horn_rmsd, kabsch_rmsd
 
 
 def test_identical_coordinates_have_zero_rmsd():
@@ -28,3 +28,13 @@ def test_rejects_shape_mismatch():
         return
     raise AssertionError("shape mismatch should raise")
 
+
+
+def test_horn_matches_kabsch_on_random_rotation():
+    rng = np.random.default_rng(7)
+    a = rng.normal(size=(12, 3))
+    q, _ = np.linalg.qr(rng.normal(size=(3, 3)))
+    if np.linalg.det(q) < 0:
+        q[:, 0] *= -1
+    b = a @ q.T + np.array([2.0, -1.0, 0.5])
+    assert abs(kabsch_rmsd(a, b) - horn_rmsd(a, b)) < 1e-8

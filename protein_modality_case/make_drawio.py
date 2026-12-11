@@ -1,4 +1,4 @@
-from pathlib import Path
+﻿from pathlib import Path
 root=Path('protein_modality_case/figures')
 def cell(cid,value,x,y,w,h,fill,stroke='#8A94A6',font=10,bold=0,rounded=1):
     return f'''<mxCell id="{cid}" value="{value}" style="rounded={rounded};whiteSpace=wrap;html=1;fillColor={fill};strokeColor={stroke};fontFamily=Arial;fontSize={font};fontColor=#111111;fontStyle={bold};" vertex="1" parent="1"><mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>'''

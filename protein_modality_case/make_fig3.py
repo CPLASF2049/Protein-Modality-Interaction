@@ -147,10 +147,11 @@ def panel_c(ax):
         ("Cα RMSD", "0.73 Å (0.734 Å)"),
         ("All-backbone", "0.7651 Å"),
         ("Mean pLDDT", "0.9155"),
-        ("Native contacts", "80 (8 Å cutoff)"),
+        ("Native contacts", "70 (8 Å, |i-j|≥1)"),
     ]
+    rows.append(("Native control", "0.5115 Å / 0.9115"))
     for i, (label, value) in enumerate(rows):
-        y = 0.72 - i * 0.145
+        y = 0.72 - i * 0.125
         ax.text(0.615, y, label, fontsize=5.3, color=MUTED)
         ax.text(0.945, y, value, fontsize=5.8, weight="bold", ha="right")
     ax.text(0.615, 0.145, "SVD / Horn agree to 1e-4", fontsize=5.0, color=MUTED)

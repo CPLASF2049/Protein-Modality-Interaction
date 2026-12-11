@@ -20,7 +20,12 @@ def data_url(path: Path) -> str:
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
 
 
-def ask(prompt: str, images: list[Path], max_tokens: int = 2000, retries: int = 6) -> str:
+def ask(prompt: str, images: list[Path], max_tokens: int = 2000, retries: int = 6) -> tuple[str, int, list[str]]:
+    """Return (answer, attempts, failure_notes).
+
+    Attempts and failures are recorded rather than silently discarded. An empty
+    completion is a failure, not a reason to fall back to reasoning_content.
+    """
     key = os.environ.get("SCIFORGE_MODEL_ROUTER_RUNTIME_API_KEY", "")
     if not key:
         raise SystemExit("Set SCIFORGE_MODEL_ROUTER_RUNTIME_API_KEY before running.")
@@ -33,7 +38,10 @@ def ask(prompt: str, images: list[Path], max_tokens: int = 2000, retries: int = 
         "max_tokens": max_tokens,
         "stream": False,
     }).encode("utf-8")
+    failures: list[str] = []
+    attempts = 0
     for attempt in range(1, retries + 1):
+        attempts = attempt
         request = urllib.request.Request(
             ROUTER_URL, data=body, method="POST",
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
@@ -42,22 +50,24 @@ def ask(prompt: str, images: list[Path], max_tokens: int = 2000, retries: int = 
             with urllib.request.urlopen(request, timeout=120) as response:
                 payload = json.loads(response.read())
             message = payload["choices"][0]["message"]
+            finish = payload["choices"][0].get("finish_reason")
             text = (message.get("content") or "").strip()
             if text:
-                return text
-            reasoning = (message.get("reasoning_content") or "").strip()
-            if reasoning:
-                return reasoning
-            raise RuntimeError(f"empty content: {payload}")
+                return text, attempts, failures
+            failures.append(f"attempt {attempt}: empty content (finish_reason={finish})")
+            if finish == "length":
+                break
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
+            failures.append(f"attempt {attempt}: HTTP {exc.code} {detail[:200]}")
             if exc.code == 429 and attempt < retries:
                 wait = min(30, 5 * attempt)
                 print(f"429 rate limit, retrying in {wait}s ({attempt}/{retries})")
                 time.sleep(wait)
                 continue
-            raise RuntimeError(f"HTTP {exc.code}: {detail}") from exc
-    raise RuntimeError("retries exhausted")
+            break
+    return "", attempts, failures
+
 
 
 def write_markdown(transcript: list[dict], path: Path, note: str | None = None) -> None:
@@ -142,10 +152,16 @@ def main() -> int:
         for item in questions:
             print(f"[{item['modality']}] asking...")
             try:
-                answer = ask(item["prompt"], item["images"])
+                answer, attempts, failures = ask(item["prompt"], item["images"])
             except Exception as exc:
-                answer = f"[error] {exc}"
-            transcript.append({**item, "images": [str(x) for x in item["images"]], "answer": answer})
+                answer, attempts, failures = f"[error] {exc}", 0, [str(exc)]
+            transcript.append({
+                **item,
+                "images": [x.relative_to(root).as_posix() for x in item["images"]],
+                "answer": answer,
+                "attempts": attempts,
+                "failures": failures,
+            })
             print(answer[:400])
         transcript_path.write_text(
             json.dumps(transcript, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

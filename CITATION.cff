@@ -1,0 +1,21 @@
+﻿cff-version: 1.2.0
+message: "If you use this case study, cite the repository and the ProteinMPNN paper."
+title: "Protein Modality Understanding and Interaction"
+abstract: "A local SciForge case study for multimodal protein understanding with text, structure, and vision routes."
+authors:
+  - name: "CPLASF2049"
+repository-code: "https://github.com/CPLASF2049/Protein-Modality-Interaction"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-11"
+references:
+  - type: article
+    title: "Robust deep learning-based protein sequence design using ProteinMPNN"
+    authors:
+      - name: "Dauparas, J."
+    journal: "Science"
+    volume: 378
+    start: 49
+    end: 56
+    year: 2022
+    doi: "10.1126/science.add2187"

@@ -31,7 +31,10 @@ a native-versus-design overlay; the tool route computes Kabsch RMSD, mean
 pLDDT, and C$\alpha$ contact counts. The case is not a wet-lab validation and
 does not claim target binding or thermodynamic stability. It demonstrates a
 clean separation of concerns between qualitative visual description and
-quantitative geometry.
+quantitative geometry. A native-sequence ESMFold control (0.5115\,\AA{} and
+pLDDT 0.9115) is closer to 1L2Y than the design (0.7342\,\AA{} and 0.9155), so
+the case demonstrates a reproducible workflow, not an improvement over the
+native sequence.
 \end{abstract}
 
 \tableofcontents
@@ -166,10 +169,12 @@ map. The analysis script computes:
     \toprule
     Metric & Method & Value \\
     \midrule
-    C$\alpha$ RMSD & Kabsch, 20 C$\alpha$ atoms & 0.7342\,\AA \\
-    All-backbone RMSD & Kabsch, 80 N/C$\alpha$/C/O atoms & 0.7651\,\AA \\
+    C$\alpha$ RMSD (design) & Kabsch, 20 C$\alpha$ atoms & 0.7342\,\AA \\
+    C$\alpha$ RMSD (native control) & ESMFold wild-type vs 1L2Y, 20 C$\alpha$ & 0.5115\,\AA \\
+    All-backbone RMSD (design) & Kabsch, 80 N/C$\alpha$/C/O atoms & 0.7651\,\AA \\
     Mean pLDDT (design) & ESMFold B-factor, 0--1 & 0.9155 \\
-    Mean pLDDT (native) & 1L2Y is NMR; no pLDDT & --- \\
+    Mean pLDDT (native control) & ESMFold wild-type, 0--1 & 0.9115 \\
+    pLDDT (1L2Y) & NMR structure; no predictor score & --- \\
     Native C$\alpha$ contacts & C$\alpha$--C$\alpha$ $\leq$ 8\,\AA, $|i-j| \geq 1$ & 70 \\
     Hydrophobic core & side chains $\leq$ 5\,\AA{} from Trp6 & Tyr3, Leu7, Pro12, \\
                      &                                       & Arg16, Pro18, Pro19 \\
@@ -202,7 +207,8 @@ $10^{-4}$.
     \# & Modality & Answer summary \\
     \midrule
     Q1 & image + text & Trp-cage TC5b C$\alpha$ trace, N$\rightarrow$C color, labeled residues \\
-    Q2 & image + text & \texttt{Ser20} \\
+    Q2 & image + text & \texttt{Pro12} (local workbench session) \\
+    Q2b & image + text & \texttt{Ser20} (independent scripted run) \\
     Q3 & image + text & \texttt{Yes}, the blue design follows the grey native trace \\
     Q4 & tool + text & \texttt{mpnn\_8}, RMSD 0.734\,\AA; does not prove experimental stability \\
     \bottomrule
@@ -240,9 +246,14 @@ being mistaken for a quantitative measurement.
   \item The vision model describes rendered images; it is not a structure
   predictor and is not used for RMSD.
   \item The public folding endpoint and the upstream model endpoint can rate
-  limit or fail; the case records successful answers only.
+  limit or fail; the case does not estimate an uncertainty interval from a
+  single ESMFold call per sequence.
   \item The case uses one protein pair and one model route; it is not a
-  benchmark.
+  benchmark. The native-sequence control is closer to 1L2Y than the design;
+  the 0.22\,\AA{} difference is descriptive, not a significance test.
+  \item \texttt{mpnn\_8} was selected after validation by highest mean pLDDT;
+  the selection was not pre-registered and the pLDDT is also reported, so the
+  choice and the headline metric are not independent.
 \end{enumerate}
 
 \section{Reproducibility}
