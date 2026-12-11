@@ -537,13 +537,18 @@ useful screen. Its limits are specific:
 - pLDDT distributions shift with topology, so "there is no clear 'threshold' ... for experimental
   success"; the authors note the scores "remain useful ranking metrics within an individual
   topology" (ref. 6).
-- Soluble, monomeric expression with high predicted confidence is still not proof: the same paper
-  concludes that "soluble, monomeric expression is not sufficient to establish proper folding".
+- Soluble, monomeric expression with high predicted confidence is still not proof. That paper's
+  Fig. 2 collects "high confidence (pLDDT > 82) AlphaFold predicted structure[s] of designs that
+  were experimentally soluble but failed to fold into intended secondary structures, assessed by
+  circular dichroism", and concludes that "soluble, monomeric expression is not sufficient to
+  establish proper folding". On a 0–1 scale that threshold is 0.82, against the 0.9155 reported
+  here.
 
-Two scope limits apply when carrying that benchmark over to this case. Its designs are all Rosetta
-designs, so applying it to a ProteinMPNN design is an extrapolation; and it **does not evaluate
-RMSD at all** — the authors could not obtain the original design backbones — so it says nothing
-either way about the 0.7342 Å figure here.
+Two scope limits apply when carrying that benchmark over to this case. Its designs come from
+studies "between 2012 and 2021" and "all proteins were designed using Rosetta-based methods", so
+applying it to a ProteinMPNN design is an extrapolation; and it **does not evaluate RMSD at all** —
+the authors list "RMSD calculations between predicted backbone structures and the intended backbone
+designs" as future work — so it says nothing either way about the 0.7342 Å figure here.
 
 Finally, both tools are being used outside their documented range:
 
