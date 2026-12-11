@@ -538,11 +538,14 @@ useful screen. Its limits are specific:
   success"; the authors note the scores "remain useful ranking metrics within an individual
   topology" (ref. 6).
 - Soluble, monomeric expression with high predicted confidence is still not proof. That paper's
-  Fig. 2 collects "high confidence (pLDDT > 82) AlphaFold predicted structure[s] of designs that
-  were experimentally soluble but failed to fold into intended secondary structures, assessed by
-  circular dichroism", and concludes that "soluble, monomeric expression is not sufficient to
-  establish proper folding". On a 0–1 scale that threshold is 0.82, against the 0.9155 reported
-  here.
+  Fig. 2 collects five designs that were experimentally soluble but "failed to fold into intended
+  secondary structures, assessed by circular dichroism". Each panel reports an ESMFold pLDDT:
+  88.8 (BB4), 87.7 (R2x3_BP2_3), 84.0 (Fd_5A_9), 82.7 (Fd_5S_3) and 78.3 (Di-I_2). On the 0–1
+  scale this repository uses that is 0.888 down to 0.783, against the 0.9155 reported for
+  `mpnn_8` — the same order of magnitude, for designs that did not fold. The caption's panel
+  selection criterion is AlphaFold pLDDT > 82; the ESMFold value is listed separately in each
+  panel. The paper's conclusion is that "soluble, monomeric expression is not sufficient to
+  establish proper folding".
 
 Two scope limits apply when carrying that benchmark over to this case. Its designs come from
 studies "between 2012 and 2021" and "all proteins were designed using Rosetta-based methods", so
