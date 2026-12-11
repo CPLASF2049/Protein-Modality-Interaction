@@ -16,6 +16,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from scripts.geometry import kabsch_rmsd
+
 BACKBONE_ATOMS = {"N", "CA", "C", "O", "OXT"}
 
 # Side-chain groups used for the salt-bridge scan.
@@ -63,7 +65,9 @@ CORE_CUTOFF = 5.0
 CONTACT_CUTOFF = 8.0
 
 NMR_PLDDT_NOTE = (
-    "Solution-NMR structure: the B-factor column is empty, so no pLDDT is defined."
+    "Solution-NMR structure: the B-factor column is empty, so no pLDDT is defined. "
+    "Not to be confused with the ESMFold prediction for the same sequence, whose "
+    "pLDDT is reported in analysis/native-control.json."
 )
 
 
@@ -132,15 +136,6 @@ def plddt_summary(bfactors: np.ndarray) -> dict:
         "min_plddt": round(float(values.min()), 4),
         "plddt_note": None,
     }
-
-
-def kabsch_rmsd(a: np.ndarray, b: np.ndarray) -> float:
-    a = a - a.mean(axis=0)
-    b = b - b.mean(axis=0)
-    u, _, vt = np.linalg.svd(a.T @ b)
-    d = np.sign(np.linalg.det(u @ vt))
-    rotation = u @ np.diag([1.0, 1.0, d]) @ vt
-    return float(np.sqrt(((a @ rotation - b) ** 2).sum(axis=1).mean()))
 
 
 def backbone_coords(atoms: list[Atom]) -> np.ndarray:
