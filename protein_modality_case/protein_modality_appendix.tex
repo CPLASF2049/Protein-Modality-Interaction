@@ -25,12 +25,15 @@ sequence and raw coordinates through one model router, and kept qualitative
 visual interpretation separate from quantitative computation. The router used
 \texttt{visionMode: native}: the main model, \texttt{deepseek-v4.1-flash-1017},
 declares \texttt{[text, image]} input, and \texttt{translators.vision} points to
-the same model as a fallback for text-only profiles. The study was a single-user,
-local dry-lab run with no cloud task: the first NMR model of PDB 1L2Y (chain A),
-a ProteinMPNN \texttt{v\_48\_020} design (\texttt{mpnn\_8}) folded with the
-public ESMFold endpoint, and four input classes (method excerpt, FASTA, PDB, PNG).
-Intermittent HTTP 429 responses were retried with bounded exponential backoff;
-the script records attempts and failures alongside successful answers.
+the same model as a fallback for text-only profiles, so the fallback is not an
+independent redundancy and was not exercised in this run. The study was a
+single-user, local dry-lab run with no cloud training job: the first NMR model
+of PDB 1L2Y (chain A), a ProteinMPNN \texttt{v\_48\_020} design
+(\texttt{mpnn\_8}) folded through the public ESMFold endpoint, and four input
+classes (method excerpt, FASTA, PDB, PNG). Intermittent HTTP 429 responses are
+retried with bounded exponential backoff; the script records the attempt count
+and any failure beside each answer. The archived scripted transcript predates
+that accounting---each entry carries a note saying so---and records no failures.
 Fig.~\ref{fig:protein-modality-sequence} shows the interaction sequence.
 
 \begin{figure}[h!]
@@ -39,8 +42,9 @@ Fig.~\ref{fig:protein-modality-sequence} shows the interaction sequence.
 \caption{Single-session multimodal routing and tool dispatch. The researcher
 attaches a structure image, the session routes it to the native vision path, a
 same-thread follow-up returns \texttt{Pro12}, and a local Python tool computes
-Kabsch RMSD. The lower boundary marks the separation between qualitative visual
-interpretation and quantitative measurement; no timestamps are shown.}
+Kabsch RMSD. The boundary statement on the title line marks the separation
+between qualitative visual interpretation and quantitative measurement; no
+timestamps are shown.}
 \label{fig:protein-modality-sequence}
 \end{figure}
 
@@ -66,15 +70,23 @@ internal chain when asked multi-part questions.
 Deterministic coordinate tools supplied the quantitative backbone that the
 vision route must not invent. Kabsch superposition over the 20 C$\alpha$ atoms
 gave an RMSD of 0.7342\,\AA{} between \texttt{mpnn\_8} and the first 1L2Y model;
-extending the fit to the 80 common N, C$\alpha$, C and O atoms gave 0.7651\,\AA{}.
-Independent SVD and Horn quaternion implementations agreed to $10^{-4}$. ESMFold's
-B-factor column was parsed as pLDDT on a 0--1 scale, with a mean of 0.9155 for
-the design. At an 8\,\AA{} C$\alpha$ cutoff the native model had 70 contacts after
-excluding the diagonal, the design had 73 under the same convention, and the
-measured core around the Trp6 indole contained \texttt{Tyr3}, \texttt{Leu7},
-\texttt{Pro12}, \texttt{Arg16}, \texttt{Pro18} and \texttt{Pro19}; \texttt{Pro17}
-was not within 5\,\AA{}. The native structure had an Asp9--Arg16 salt bridge at
-3.43\,\AA{}, while the design had none below 5.91\,\AA{}.
+extending the fit to the 80 common N, C$\alpha$, C and O atoms gave 0.7651\,\AA{},
+and independent SVD and Horn quaternion implementations agreed to $10^{-4}$.
+ESMFold's B-factor column was parsed as pLDDT on a 0--1 scale, with a mean of
+0.9155 for the design. At an 8\,\AA{} C$\alpha$ cutoff, counting pairs $i<j$
+only, the native model had 70 contacts and the design had 73. The measured
+native core around the Trp6 indole contained \texttt{Tyr3}, \texttt{Leu7},
+\texttt{Pro12}, \texttt{Arg16}, \texttt{Pro18} and \texttt{Pro19};
+\texttt{Pro17} was not within 5\,\AA{} of the indole by the side-chain heavy-atom
+criterion. Under the same definition the design's core is \texttt{Leu3},
+\texttt{Glu7}, \texttt{Ala12}, \texttt{Leu16}, \texttt{Arg18} and
+\texttt{Pro19}: position 7 replaces a leucine with a glutamate, so the design
+keeps the backbone but not the hydrophobic character of the core it packs
+against. The native structure had an Asp9--Arg16 salt bridge (3.43\,\AA{}
+between carboxyl oxygen and guanidinium nitrogen, 4.77\,\AA{} between group
+centroids, so it fails the centroid rule); the design's closest acidic--basic
+heavy-atom pair is \texttt{Glu5}--\texttt{Arg9} at 5.91\,\AA{}, with centroids
+7.27\,\AA{} apart.
 
 Fig.~\ref{fig:protein-design-controls} shows the structural controls behind
 these numbers. Superposing the three traces on the 20 C$\alpha$ atoms confirms
@@ -97,8 +109,11 @@ design gains three contacts (3--20, 6--16, 11--15) and loses none.}
 
 A crucial control is the wild-type sequence itself: folded with ESMFold, it
 aligned to 1L2Y at 0.5115\,\AA{} with mean pLDDT 0.9115, closer than the design
-(0.7342\,\AA{}, 0.9155). The design therefore illustrates a self-consistent
-redesign workflow, not an improvement over the native sequence.
+(0.7342\,\AA{}, 0.9155). The margin over the closest design (\texttt{mpnn\_2},
+0.58\,\AA{}) is only 0.07\,\AA{}, within the variability of single ESMFold calls,
+so the control is reported as a descriptive baseline rather than a ranking. The
+design therefore illustrates a self-consistent redesign workflow, not an
+improvement over the native sequence.
 
 Fig.~\ref{fig:protein-plddt-rmsd} places all six folded designs in the same
 pLDDT--RMSD plane. The design with the highest mean pLDDT is not the one closest
@@ -108,28 +123,30 @@ selection rule and the accuracy metric do not agree.
 \begin{figure}[h!]
 \centering
 \includegraphics[width=0.54\linewidth]{figures/fig_plddt_rmsd.pdf}
-\caption{pLDDT against C$\alpha$ RMSD for the six designs that folded.
-\texttt{mpnn\_8} (filled square) has the highest mean pLDDT (0.9155) but not the
-smallest RMSD (0.7342\,\AA{}); \texttt{mpnn\_2} is closer to 1L2Y (0.58\,\AA{})
-at a slightly lower pLDDT (0.906). The native-sequence control (open circle) is
-closer still (0.5115\,\AA{}, 0.9115). Designs were folded once each and
+\caption{pLDDT against C$\alpha$ RMSD for the six designs that folded. All six
+come from the same ESMFold endpoint, one call per sequence, so the pLDDT values
+are comparable across the panel. \texttt{mpnn\_8} (filled square) has the highest
+mean pLDDT (0.9155) but not the smallest RMSD (0.7342\,\AA{}); \texttt{mpnn\_2}
+is closer to 1L2Y (0.58\,\AA{}) at a slightly lower pLDDT (0.906). The
+native-sequence control (open circle) is closer still (0.5115\,\AA{}, 0.9115) but
+by only 0.07\,\AA{} over \texttt{mpnn\_2}. Designs were folded once each and
 \texttt{mpnn\_1} and \texttt{mpnn\_5} failed with HTTP 504; \texttt{mpnn\_8}
 values come from \texttt{structure-analysis.json}, the other designs from
 \texttt{analysis/designs.csv}.}
 \label{fig:protein-plddt-rmsd}
 \end{figure}
 
-The text route
-supplied the corresponding interpretation: a 30\% identity design can still
-satisfy backbone packing, but pLDDT is a predictor-confidence score and does not
+The text route supplied the corresponding interpretation: a 30\% identity design
+(6 of 20 positions shared with \texttt{NLYIQWLKDGGPSSGRPPPS}) can still satisfy
+backbone packing, but pLDDT is a predictor-confidence score and does not
 establish thermodynamic stability. Table~\ref{tab:protein-modality-results}
 summarizes the key quantities.
 
 \begin{table}[htbp]
 \centering
 \footnotesize
-\caption{Key quantities behind the protein-modality claims. Contacts use C$\alpha$
-pairs within 8\,\AA{} and $|i-j| \geq 1$, excluding the diagonal.}
+\caption{Key quantities behind the protein-modality claims. Contacts are C$\alpha$
+pairs closer than 8\,\AA{} with $i<j$, so self-pairs are excluded.}
 \label{tab:protein-modality-results}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l
   >{\raggedright\arraybackslash}p{3.6cm}
@@ -142,8 +159,8 @@ Design & C$\alpha$ RMSD to 1L2Y & 0.7342\,\AA{} & 20 C$\alpha$ atoms, Kabsch \\
 Design & All-backbone RMSD & 0.7651\,\AA{} & 80 N/C$\alpha$/C/O atoms \\
 Native control & C$\alpha$ RMSD / pLDDT & 0.5115\,\AA{} / 0.9115 & ESMFold wild-type \\
 Confidence & Mean pLDDT, design & 0.9155 & ESMFold B-factor, 0--1 \\
-Contacts & Native / design & 70 / 73 & 8\,\AA{}, diagonal excluded \\
-Core & Residues within 5\,\AA{} of Trp6 & Tyr3, Leu7, Pro12, Arg16, Pro18, Pro19 & side-chain heavy atoms \\
+Contacts & Native / design & 70 / 73 & 8\,\AA{}, $i<j$ \\
+Core & Native residues within 5\,\AA{} of Trp6 & Tyr3, Leu7, Pro12, Arg16, Pro18, Pro19 & 1L2Y; side-chain heavy atoms \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -160,15 +177,25 @@ benchmark; the study contains no wet-lab experiment, no target-binding assay and
 no thermodynamic measurement. The design is a single case with one model route
 and a single-user local session. The native control is reported to prevent the
 self-consistency metric from being read as design success; the 0.22\,\AA{}
-difference is descriptive, not a significance test. These limits define what the
-case supports: a reproducible multimodal workflow with transparent evidence
-boundaries, not a claim about biological function.
+difference from \texttt{mpnn\_8} and the 0.07\,\AA{} difference from
+\texttt{mpnn\_2} are descriptive, not significance tests. The guardrail is
+one-directional: it stops the vision route from inventing numbers, but a tool
+output still needs checking of its own---a missing NMR B-factor column exported
+as 0.0 instead of null is exactly the kind of value a downstream model would read
+as evidence. These limits define what the case supports: a reproducible
+multimodal workflow with transparent evidence boundaries, not a claim about
+biological function.
 
 \subsection{Data and code availability}
 
 All inputs, rendered figures, routing configuration, analysis JSON and both
 interaction transcripts are available at
 \url{https://github.com/CPLASF2049/Protein-Modality-Interaction}. The key paths
-are \texttt{inputs/}, \texttt{scripts/}, \texttt{analysis/}, \texttt{reports/}
-and \texttt{report/}; the analysis directory includes both
-\texttt{structure-analysis.json} and \texttt{native-control.json}.
+are \texttt{inputs/}, \texttt{scripts/}, \texttt{tests/}, \texttt{config/},
+\texttt{analysis/}, \texttt{reports/}, \texttt{report/} and
+\texttt{protein\_modality\_case/}. The workbench session is transcribed in
+\texttt{reports/sciForge-local-session.md} and the scripted run in
+\texttt{reports/multimodal-qa.json}; the routing profile is
+\texttt{config/router-profile.example.json}; the analysis directory holds
+\texttt{structure-analysis.json}, \texttt{native-control.json} and
+\texttt{designs.csv}.

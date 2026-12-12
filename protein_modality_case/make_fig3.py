@@ -117,7 +117,7 @@ def panel_a(ax):
         arrow(ax, (0.715, y), (0.755, 0.46), rad=0.0 if y == 0.47 else 0.08)
     ax.text(0.87, 0.80, "same local session", ha="center", va="center",
             fontsize=SMALL, color=MUTED)
-    ax.text(0.87, 0.11, "traceable record", ha="center", va="center",
+    ax.text(0.87, 0.11, "auditable record", ha="center", va="center",
             fontsize=SMALL, color=MUTED)
 
 
@@ -196,14 +196,15 @@ def panel_c(ax, case):
 
 def panel_d(ax, rows):
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
-    box(ax, 0.0, 0.02, 1.0, 0.96, "", "#FBFCFE", pad=0.002)
+    ax.text(0.0, 0.97, "d", fontsize=LETTER, weight="bold", va="top", ha="left")
+    box(ax, 0.0, 0.03, 1.0, 0.82, "", "#FBFCFE", pad=0.002)
     positions = [0.10, 0.30, 0.50, 0.70, 0.90]
     for x in (0.20, 0.40, 0.60, 0.80):
-        ax.plot([x, x], [0.22, 0.80], color="#D5DBE3", lw=0.4, zorder=1)
+        ax.plot([x, x], [0.20, 0.68], color="#D5DBE3", lw=0.4, zorder=1)
     for x, (label, value) in zip(positions, rows):
-        ax.text(x, 0.655, label, ha="center", va="center", fontsize=SMALL, color=MUTED)
-        ax.text(x, 0.40, value, ha="center", va="center", fontsize=TITLE, weight="bold")
-    ax.text(0.015, 0.075,
+        ax.text(x, 0.575, label, ha="center", va="center", fontsize=SMALL, color=MUTED)
+        ax.text(x, 0.345, value, ha="center", va="center", fontsize=TITLE, weight="bold")
+    ax.text(0.015, 0.105,
             "Computational comparison only: pLDDT is predictor confidence, "
             "not thermodynamic stability.",
             fontsize=SMALL, color=ACCENT, weight="bold", va="center")

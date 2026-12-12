@@ -510,9 +510,15 @@ gains three contacts (3–20, 6–16, 11–15) and loses none, which is why the 
 
 Fig. G3 puts all six folded designs in the pLDDT–RMSD plane. `mpnn_8` has the highest mean pLDDT
 and the second-lowest RMSD; `mpnn_2` is closest to 1L2Y at 0.58 Å with a pLDDT of 0.906, and the
-native-sequence control is closer than any design. The selection rule and the accuracy metric
+native-sequence control is closer than any design — though by only 0.07 Å over `mpnn_2`, which is
+within the variability of single ESMFold calls. The selection rule and the accuracy metric
 therefore point at different structures, which is the same conclusion the single native control
 reaches with one extra fold.
+
+Fig. G2 also shows what the backbone metric cannot: the design keeps the packing positions of the
+core but not its chemistry. Under the same side-chain criterion the designed core is Leu3, Glu7,
+Ala12, Leu16, Arg18, Pro19, so the leucine that packed against the indole has become a glutamate —
+consistent with the losses tabulated under [What the design keeps](#what-the-design-keeps).
 
 
 ---
@@ -783,6 +789,7 @@ measuring (ref. 5):
 |---|---|---|---|
 | Trp6 indole, the buried core | Trp6 | Trp6 | kept |
 | Trp6–Tyr3 aromatic stacking | Tyr3, 3.21 Å from the indole | **Leu3** | aromatic partner lost |
+| Leu7 packing against the indole | Leu7, 3.62 Å from the indole | **Glu7** | charge introduced beside the indole |
 | Proline cage around the indole | Pro12 (3.54 Å), Pro18 (3.80 Å), Pro19 (3.65 Å) | **Ala12**, **Arg18**, Pro19 | two of three lost |
 | Asp9–Arg16 salt bridge | 3.43 Å | **Arg9**, **Leu16** | lost; charge at position 9 reversed |
 

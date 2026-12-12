@@ -35,15 +35,15 @@ def main() -> int:
     case = load_case(HERE.parent)
     native_total, design_total, added, lost = case.counts
 
-    fig = plt.figure(figsize=(482 / 72.0, 2.62))
+    fig = plt.figure(figsize=(482 / 72.0, 2.35))
 
-    ax_a = fig.add_axes([0.005, 0.24, 0.45, 0.70], projection="3d")
-    draw_overlay(ax_a, case, legend=False, zoom=3.6, line_width=1.8)
+    ax_a = fig.add_axes([0.005, 0.18, 0.45, 0.69], projection="3d")
+    draw_overlay(ax_a, case, legend=False, zoom=3.2, line_width=1.8)
 
-    ax_b = fig.add_axes([0.585, 0.27, 0.245, 0.64])
+    ax_b = fig.add_axes([0.585, 0.18, 0.245, 0.69])
     image = draw_distance_diff(ax_b, case, tick_every=2, label_font=5.0,
                                limit=1.8, colorbar=False)
-    cax = fig.add_axes([0.845, 0.31, 0.012, 0.52])
+    cax = fig.add_axes([0.845, 0.235, 0.012, 0.56])
     bar = fig.colorbar(image, cax=cax, ticks=[-1.8, 0.0, 1.8])
     bar.ax.set_yticklabels(["\u22121.8", "0", "+1.8"], fontsize=5.0)
     bar.ax.tick_params(length=0, pad=2)
@@ -64,17 +64,15 @@ def main() -> int:
         Patch(facecolor=DESIGN, edgecolor=DESIGN,
               label=f"design mpnn_8 ({case.rmsd_design:.2f} \u00c5)"),
     ]
-    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.012, 0.105),
+    fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.012, 0.100),
                ncol=3, fontsize=5.0, frameon=False, handlelength=1.5,
                columnspacing=1.4, handletextpad=0.4)
 
-    fig.text(0.585, 0.095,
-             f"8 \u00c5 C\u03b1 contacts: {native_total} native, {design_total} design\n"
-             f"{added} added, {lost} lost; outlined cells cross the cutoff",
-             fontsize=5.0, color=MUTED, va="top", linespacing=1.35)
-    fig.text(0.012, 0.015,
-             "Blue = shorter in the design, magenta = longer; white = unchanged.",
-             fontsize=5.0, color=MUTED)
+    fig.text(0.585, 0.086,
+             f"8 \u00c5 C\u03b1 contacts: {native_total} \u2192 {design_total} "
+             f"({added} added, {lost} lost); outlined cells cross the cutoff.\n"
+             "blue = shorter in the design, magenta = longer, white = unchanged.",
+             fontsize=5.0, color=MUTED, va="top", linespacing=1.5)
 
     for ext in ("pdf", "svg", "png"):
         kwargs = {"dpi": 600} if ext == "png" else {}

@@ -76,9 +76,9 @@ def main() -> int:
     ax.text(0.885, 0.9285, "selected for the highest pLDDT;\nnot for the smallest RMSD",
             fontsize=5.0, color="#333333", va="top", ha="left", linespacing=1.35)
 
-    ax.set_xlim(0.48, 1.52)
+    ax.set_xlim(0.45, 1.52)
     ax.set_ylim(0.833, 0.933)
-    ax.set_xticks([0.6, 0.8, 1.0, 1.2, 1.4])
+    ax.set_xticks([0.5, 0.7, 0.9, 1.1, 1.3, 1.5])
     ax.set_yticks([0.84, 0.86, 0.88, 0.90, 0.92])
     ax.set_xlabel("C\u03b1 RMSD to 1L2Y (\u00c5); lower is better", fontsize=6.0, labelpad=2.5)
     ax.set_ylabel("mean pLDDT (ESMFold)", fontsize=6.0, labelpad=2.5)

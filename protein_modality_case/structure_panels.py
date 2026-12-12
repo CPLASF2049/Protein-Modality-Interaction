@@ -190,8 +190,7 @@ def draw_distance_diff(ax, case: Case, *, tick_every: int = 5,
     from matplotlib import colors as mcolors
     from matplotlib.patches import Rectangle
 
-    cmap = mcolors.LinearSegmentedColormap.from_list("delta", DIVERGING)
-    cmap.set_bad("white")
+    cmap = mcolors.LinearSegmentedColormap.from_list("delta", DIVERGING).with_extremes(bad="white")
     norm = mcolors.TwoSlopeNorm(vmin=-limit, vcenter=0.0, vmax=limit)
     image = ax.imshow(case.distance_delta, cmap=cmap, norm=norm,
                       interpolation="nearest", origin="lower")
