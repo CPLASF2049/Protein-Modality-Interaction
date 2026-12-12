@@ -12,6 +12,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.figure
+import matplotlib.font_manager
 import matplotlib.text
 import pytest
 
@@ -27,6 +28,12 @@ MODULES = [make_fig3, make_fig_b1, make_design_panel, make_plddt_rmsd]
 
 AREA_EPS = 0.5      # pt^2
 FRACTION_EPS = 0.08  # share of the smaller box
+
+# The paper figures are typeset in Arial. A machine without it (the CI runner,
+# for instance) falls back to DejaVu Sans; the invariant to enforce there is
+# that every panel uses one family, not which family was available.
+_FAMILIES = {font.name for font in matplotlib.font_manager.fontManager.ttflist}
+EXPECTED_FAMILY = "Arial" if "Arial" in _FAMILIES else "DejaVu Sans"
 
 
 def _visible_texts(fig):
@@ -72,7 +79,7 @@ def audit(fig) -> list[str]:
 
     for text in _visible_texts(fig):
         families = {family.strip("'\"") for family in text.get_fontfamily()}
-        if families - {"Arial"}:
+        if families - {EXPECTED_FAMILY}:
             problems.append(f"font {sorted(families)} on {text.get_text()[:40]!r}")
 
     return problems
