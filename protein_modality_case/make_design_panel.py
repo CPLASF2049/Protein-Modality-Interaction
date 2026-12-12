@@ -25,7 +25,7 @@ if any(f.name == "Arial" for f in font_manager.fontManager.ttflist):
     plt.rcParams["font.family"] = "Arial"
 else:
     plt.rcParams["font.family"] = "DejaVu Sans"
-plt.rcParams["font.size"] = 6.2
+plt.rcParams["font.size"] = 5.5
 plt.rcParams["pdf.fonttype"] = 42
 plt.rcParams["axes.edgecolor"] = "#8A94A6"
 plt.rcParams["axes.linewidth"] = 0.5
@@ -38,24 +38,24 @@ def main() -> int:
     fig = plt.figure(figsize=(482 / 72.0, 2.62))
 
     ax_a = fig.add_axes([0.005, 0.24, 0.45, 0.70], projection="3d")
-    draw_overlay(ax_a, case, legend=False, zoom=3.6, line_width=1.6)
+    draw_overlay(ax_a, case, legend=False, zoom=3.6, line_width=1.8)
 
     ax_b = fig.add_axes([0.585, 0.27, 0.245, 0.64])
-    image = draw_distance_diff(ax_b, case, tick_every=2, label_font=4.5,
+    image = draw_distance_diff(ax_b, case, tick_every=2, label_font=5.0,
                                limit=1.8, colorbar=False)
     cax = fig.add_axes([0.845, 0.31, 0.012, 0.52])
     bar = fig.colorbar(image, cax=cax, ticks=[-1.8, 0.0, 1.8])
-    bar.ax.set_yticklabels(["\u22121.8", "0", "+1.8"], fontsize=4.5)
+    bar.ax.set_yticklabels(["\u22121.8", "0", "+1.8"], fontsize=5.0)
     bar.ax.tick_params(length=0, pad=2)
     bar.outline.set_linewidth(0.4)
-    bar.set_label("\u0394 C\u03b1\u2013C\u03b1 distance (\u00c5)", fontsize=4.7, labelpad=2.0)
+    bar.set_label("\u0394 C\u03b1\u2013C\u03b1 distance (\u00c5)", fontsize=5.0, labelpad=2.0)
 
     fig.text(0.005, 0.965, "a", fontsize=8.0, weight="bold", va="top")
     fig.text(0.028, 0.965, "C\u03b1 traces after Kabsch superposition",
-             fontsize=6.4, weight="bold", va="top")
+             fontsize=7.0, weight="bold", va="top")
     fig.text(0.585, 0.965, "b", fontsize=8.0, weight="bold", va="top")
     fig.text(0.608, 0.965, "design \u2212 native C\u03b1\u2013C\u03b1 distance",
-             fontsize=6.4, weight="bold", va="top")
+             fontsize=7.0, weight="bold", va="top")
 
     handles = [
         Patch(facecolor=NATIVE, edgecolor=NATIVE, label="1L2Y (NMR, model 1)"),
@@ -65,16 +65,16 @@ def main() -> int:
               label=f"design mpnn_8 ({case.rmsd_design:.2f} \u00c5)"),
     ]
     fig.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.012, 0.105),
-               ncol=3, fontsize=4.8, frameon=False, handlelength=1.5,
+               ncol=3, fontsize=5.0, frameon=False, handlelength=1.5,
                columnspacing=1.4, handletextpad=0.4)
 
     fig.text(0.585, 0.095,
              f"8 \u00c5 C\u03b1 contacts: {native_total} native, {design_total} design\n"
              f"{added} added, {lost} lost; outlined cells cross the cutoff",
-             fontsize=4.7, color=MUTED, va="top", linespacing=1.35)
+             fontsize=5.0, color=MUTED, va="top", linespacing=1.35)
     fig.text(0.012, 0.015,
              "Blue = shorter in the design, magenta = longer; white = unchanged.",
-             fontsize=4.7, color=MUTED)
+             fontsize=5.0, color=MUTED)
 
     for ext in ("pdf", "svg", "png"):
         kwargs = {"dpi": 600} if ext == "png" else {}

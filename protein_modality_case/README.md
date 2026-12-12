@@ -20,7 +20,7 @@ This package supplies **Fig. 3**, **Results 2.2**, and **Appendix G** for the Sc
 | `figures/protein_modality_sequence.drawio` | Editable draw.io wireframe |
 | `figures/fig_design_controls.pdf` | Appendix Fig. G2, superposed traces and distance-difference map |
 | `figures/fig_plddt_rmsd.pdf` | Appendix Fig. G3, pLDDT against Cα RMSD (88 mm) |
-| `figures/structure-overview.png` | The screenshot embedded in Fig. 3b |
+| `figures/structure-overview.png` | The structure image uploaded in the session; Fig. 3b redraws it as vector art |
 | `make_fig3.py`, `make_fig_b1.py`, `make_design_panel.py`, `make_plddt_rmsd.py` | Authoritative figure-generation scripts |
 | `structure_panels.py` | Shared Kabsch and contact geometry for Fig. 3c and Fig. G2 |
 
@@ -79,7 +79,7 @@ Append these sentences to the paper's availability statement:
 | Item | Value |
 |---|---|
 | Width | 482 pt (double column) for Fig. 3 and Fig. G2; 88 mm for Fig. G3 |
-| Font | Arial, pure black text |
+| Font | Arial throughout, one scale: 8 pt panel letters, 7 pt panel titles, 6 pt box titles, 5.5 pt body, 5 pt notes and ticks |
 | Palette | low-saturation fills; one accent `#B3400F` |
 | Structure | Fig. 3: (a) router, (b) session, (c) superposed traces and distance map, (d) tool-anchored metrics strip |
 | Output | vector PDF, SVG, 300–600 dpi PNG |

@@ -1,4 +1,4 @@
-﻿% Standalone preview of protein_modality_appendix.tex.
+% Standalone preview of protein_modality_appendix.tex.
 % Visual stack mirrors GBM_case_appendix/preview.tex: Times body,
 % Helvetica-ratio sans, blue section headings, sans caption, running header.
 % The fragment itself sets no fonts, colours, or caption styles.
@@ -35,13 +35,19 @@
 \definecolor{ncsmuted}{RGB}{100, 116, 139}
 
 \makeatletter
-% GBM-style section: sans, large bold, blue, ragged right.
+% GBM-style section: sans, large bold, blue, ragged right, subsections
+% unnumbered. The "Appendix" prefix belongs to the heading only, so
+% \ref{app:...} still yields just "G".
+\setcounter{secnumdepth}{1}
 \renewcommand\section{\@startsection{section}{1}{\z@}%
   {13pt plus 2pt minus 2pt}{4pt}%
   {\sffamily\large\bfseries\color{ncsblue}\raggedright}}
 \renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
   {9pt plus 2pt minus 1pt}{2.5pt}%
   {\sffamily\normalsize\bfseries\raggedright}}
+\renewcommand\@seccntformat[1]{%
+  \ifnum\pdfstrcmp{#1}{section}=0 Appendix~\fi
+  \csname the#1\endcsname\quad}
 
 % GBM-style caption: footnotesize sans, bold label, pipe separator.
 \long\def\@makecaption#1#2{%
@@ -79,15 +85,15 @@
 \caption{Scientific modality understanding and tool-grounded interaction.
 (a) The router separates text, native vision, and deterministic tools.
 (b) A local session uploads a C$\alpha$ trace, answers a follow-up, and requests
-a tool. (c) The design comparison and tool-anchored metrics; the boundary note
-limits the claim to computational comparison.}
+a tool. (c) Kabsch-superposed traces of 1L2Y, the native-sequence control and
+the design, beside the design$-$native distance map. (d) Tool-anchored metrics;
+the boundary note limits the claim to computational comparison.}
 \label{fig:scientific-modalities}
 \end{figure}
 
 \clearpage
 \appendix
 \setcounter{section}{6}
-\renewcommand{\thesection}{Appendix~\Alph{section}}
 \setcounter{figure}{0}
 \renewcommand{\thefigure}{\Alph{section}\arabic{figure}}
 \setcounter{table}{0}

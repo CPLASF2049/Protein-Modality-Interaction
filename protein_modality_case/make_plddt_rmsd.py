@@ -29,7 +29,7 @@ if any(f.name == "Arial" for f in font_manager.fontManager.ttflist):
     plt.rcParams["font.family"] = "Arial"
 else:
     plt.rcParams["font.family"] = "DejaVu Sans"
-plt.rcParams["font.size"] = 6.4
+plt.rcParams["font.size"] = 5.5
 plt.rcParams["pdf.fonttype"] = 42
 plt.rcParams["axes.edgecolor"] = "#8A94A6"
 plt.rcParams["axes.linewidth"] = 0.5
@@ -67,22 +67,22 @@ def main() -> int:
 
     for name, rmsd, plddt in others:
         ax.annotate(name.replace("mpnn_", "m"), (rmsd, plddt), xytext=(2.6, 2.2),
-                    textcoords="offset points", fontsize=4.9, color=GREY)
-    ax.annotate("m8", selected, xytext=(-9.5, 2.0), textcoords="offset points",
-                fontsize=5.2, color=ORANGE, weight="bold")
+                    textcoords="offset points", fontsize=5.0, color=GREY)
+    ax.annotate("m8", selected, xytext=(-16.0, 2.5), textcoords="offset points",
+                fontsize=5.0, color=ORANGE, weight="bold")
 
     ax.annotate("", xy=(0.748, 0.9165), xytext=(0.876, 0.9210),
                 arrowprops=dict(arrowstyle="-|>", color="#888888", lw=0.5, mutation_scale=4))
     ax.text(0.885, 0.9285, "selected for the highest pLDDT;\nnot for the smallest RMSD",
-            fontsize=5.2, color="#333333", va="top", ha="left", linespacing=1.35)
+            fontsize=5.0, color="#333333", va="top", ha="left", linespacing=1.35)
 
     ax.set_xlim(0.48, 1.52)
     ax.set_ylim(0.833, 0.933)
     ax.set_xticks([0.6, 0.8, 1.0, 1.2, 1.4])
     ax.set_yticks([0.84, 0.86, 0.88, 0.90, 0.92])
-    ax.set_xlabel("C\u03b1 RMSD to 1L2Y (\u00c5); lower is better", fontsize=6.6, labelpad=2.5)
-    ax.set_ylabel("mean pLDDT (ESMFold)", fontsize=6.6, labelpad=2.5)
-    ax.tick_params(labelsize=5.8, width=0.5, length=2.2, pad=1.5)
+    ax.set_xlabel("C\u03b1 RMSD to 1L2Y (\u00c5); lower is better", fontsize=6.0, labelpad=2.5)
+    ax.set_ylabel("mean pLDDT (ESMFold)", fontsize=6.0, labelpad=2.5)
+    ax.tick_params(labelsize=5.0, width=0.5, length=2.2, pad=1.5)
     ax.grid(axis="y", color="#E8E8E8", linewidth=0.5)
     ax.set_axisbelow(True)
 
